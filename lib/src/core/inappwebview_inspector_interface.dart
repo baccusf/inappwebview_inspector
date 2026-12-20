@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 
@@ -70,6 +70,24 @@ abstract class InAppWebViewInspectorInterface {
 
   /// Toggle inspector enabled state
   void toggleInspectorEnabled();
+
+  /// Get inspector configuration
+  InAppWebViewInspectorConfig get config;
+
+  /// Reactive stream of console logs
+  Stream<List<InAppWebViewInspectorConsoleMessage>> get consoleLogsStream;
+
+  /// Reactive stream of active WebView ID
+  Stream<String> get activeWebViewIdStream;
+
+  /// Reactive stream of inspector visibility state
+  Stream<bool> get isInspectorVisibleStream;
+
+  /// Reactive stream of inspector enabled state
+  Stream<bool> get isInspectorEnabledStream;
+
+  /// Reactive stream of registered WebViews
+  Stream<Map<String, InAppWebViewInspectorInstance>> get webViewsStream;
 
   /// Dispose resources
   void dispose();
@@ -173,7 +191,7 @@ class InAppWebViewInspectorConsoleMessage {
       case ConsoleMessageLevel.LOG:
         return const Color(0xFF4CAF50);
       default:
-        return const Color(0xFF000000);
+        return const Color(0xFF607D8B);
     }
   }
 

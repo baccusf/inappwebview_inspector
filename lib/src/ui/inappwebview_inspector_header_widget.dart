@@ -1,4 +1,7 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../utils/inappwebview_inspector_constants.dart';
+import '../utils/inappwebview_inspector_localizations.dart';
 
 // Size modes for WebView inspector
 enum InAppWebViewInspectorSizeMode {
@@ -15,6 +18,7 @@ class InAppWebViewInspectorHeaderWidget extends StatelessWidget {
   final VoidCallback onMedium;
   final VoidCallback onMaximize;
   final VoidCallback onClose;
+  final InAppWebViewInspectorLocalizations localizations;
 
   const InAppWebViewInspectorHeaderWidget({
     super.key,
@@ -23,31 +27,42 @@ class InAppWebViewInspectorHeaderWidget extends StatelessWidget {
     required this.onMedium,
     required this.onMaximize,
     required this.onClose,
+    this.localizations = InAppWebViewInspectorLocalizations.english,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 50,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      height: InAppWebViewInspectorConstants.headerHeight,
+      padding: const EdgeInsets.symmetric(
+        horizontal: InAppWebViewInspectorConstants.largePadding,
+      ),
       decoration: BoxDecoration(
         color: Colors.grey.shade800,
         borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(8),
-          topRight: Radius.circular(8),
+          topLeft: Radius.circular(
+            InAppWebViewInspectorConstants.defaultBorderRadius,
+          ),
+          topRight: Radius.circular(
+            InAppWebViewInspectorConstants.defaultBorderRadius,
+          ),
         ),
       ),
       child: Row(
         children: [
-          const Icon(Icons.web, color: Colors.white, size: 20),
-          const SizedBox(width: 8),
-          const Expanded(
+          const Icon(
+            Icons.web,
+            color: Colors.white,
+            size: InAppWebViewInspectorConstants.webIconSize,
+          ),
+          const SizedBox(width: InAppWebViewInspectorConstants.defaultPadding),
+          Expanded(
             child: Text(
-              'WebView Monitor',
-              style: TextStyle(
+              localizations.title,
+              style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
-                fontSize: 12,
+                fontSize: InAppWebViewInspectorConstants.defaultFontSize,
               ),
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
@@ -61,33 +76,34 @@ class InAppWebViewInspectorHeaderWidget extends StatelessWidget {
                 onPressed: onMinimize,
                 icon: Icons.minimize,
                 color: Colors.white,
-                size: 16,
-                tooltip: '최소화',
+                size: InAppWebViewInspectorConstants.defaultIconSize,
+                tooltip: localizations.minimizeTooltip,
               ),
               _buildHeaderButton(
                 onPressed: onMedium,
                 icon: Icons.crop_square,
-                color: currentSizeMode == InAppWebViewInspectorSizeMode.medium 
-                    ? Colors.blue 
+                color: currentSizeMode == InAppWebViewInspectorSizeMode.medium
+                    ? Colors.blue
                     : Colors.white,
-                size: 16,
-                tooltip: '중간',
+                size: InAppWebViewInspectorConstants.defaultIconSize,
+                tooltip: localizations.mediumTooltip,
               ),
               _buildHeaderButton(
                 onPressed: onMaximize,
                 icon: Icons.maximize,
-                color: currentSizeMode == InAppWebViewInspectorSizeMode.maximized 
-                    ? Colors.blue 
-                    : Colors.white,
-                size: 16,
-                tooltip: '최대',
+                color:
+                    currentSizeMode == InAppWebViewInspectorSizeMode.maximized
+                        ? Colors.blue
+                        : Colors.white,
+                size: InAppWebViewInspectorConstants.defaultIconSize,
+                tooltip: localizations.maximizeTooltip,
               ),
               _buildHeaderButton(
                 onPressed: onClose,
                 icon: Icons.close,
                 color: Colors.white,
-                size: 18,
-                tooltip: '모니터 숨기기',
+                size: InAppWebViewInspectorConstants.largeIconSize,
+                tooltip: localizations.closeTooltip,
               ),
             ],
           ),

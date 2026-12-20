@@ -70,7 +70,7 @@
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.2.1
+  inappwebview_inspector: ^0.3.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -402,7 +402,7 @@ MaterialApp(
 #### 1단계: 의존성 업데이트
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.2.1  # 업데이트됨
+  inappwebview_inspector: ^0.3.0  # 업데이트됨
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -519,7 +519,7 @@ Scaffold(
 앱에서 flutter_inappwebview를 git 소스로 사용하는 경우:
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.2.1
+  inappwebview_inspector: ^0.3.0
   flutter_inappwebview:
     git:
       url: https://github.com/pichillilorenzo/flutter_inappwebview.git
@@ -536,9 +536,11 @@ dependency_overrides:
 
 ## 📋 요구사항
 
-- **Flutter**: >= 3.24.0
-- **Dart**: >= 3.5.0  
+- **Flutter**: >= 3.27.0
+- **Dart**: >= 3.6.0
 - **flutter_inappwebview**: >= 6.1.5
+
+> **Android Built-in Kotlin (AGP 9.0+) 안내**: `inappwebview_inspector` 자체는 순수 Dart 패키지로 Android Gradle 충돌이 없습니다. AGP 9.0+ / Built-in Kotlin 환경에서는 `flutter_inappwebview_android` 1.1.x의 구버전 `proguard-android.txt` 오류를 피하기 위해 `flutter_inappwebview: ^6.2.0-beta.3`(또는 최신 AGP 9 호환 버전) 사용을 권장합니다. 검증된 설정은 [example/android](example/android/)를 참고하세요.
 
 ## 🌐 플랫폼 지원
 

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../services/inappwebview_inspector_script_history_manager.dart';
 import '../services/inappwebview_inspector_script_history.dart';
 
-// 스크립트 히스토리 컨트롤러
+// Script history state controller
 class InAppWebViewInspectorScriptHistoryController with ChangeNotifier {
   final InAppWebViewInspectorScriptHistoryManager _historyManager;
   List<InAppWebViewInspectorScriptHistory> _history = [];
@@ -19,15 +19,17 @@ class InAppWebViewInspectorScriptHistoryController with ChangeNotifier {
   }
 
   void addScript(String script) {
-    if (script.trim().isEmpty) return;
+    if (script.trim().isEmpty) {
+      return;
+    }
 
     _historyManager.addScript(script.trim());
-    _loadHistory(); // 히스토리 새로고침
+    _loadHistory(); // Refresh history
   }
 
   void clearHistory() {
     _historyManager.clearHistory();
-    _loadHistory(); // 기본 스크립트들로 다시 로드
+    _loadHistory(); // Reload default scripts
   }
 
   void clearAllHistory() {

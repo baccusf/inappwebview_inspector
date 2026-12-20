@@ -122,8 +122,13 @@ coverage/
 # Symbols
 app.*.symbols
 
-# Claude Code settings
+# Claude Code / AI tool local state
 .claude/settings.local.json
+.omx/
+
+# Local SwiftPM / native scratch caches
+.build/
+.clang-module-cache/
 
 # Exceptions to above rules.
 !**/ios/**/default.mode1v3

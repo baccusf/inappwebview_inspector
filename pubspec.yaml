@@ -1,13 +1,19 @@
 name: inappwebview_inspector
 description: "A powerful WebView inspector for flutter_inappwebview with real-time console monitoring, JavaScript execution, and script history management."
-version: 0.2.1
+version: 0.3.0
 homepage: https://github.com/baccusf/inappwebview_inspector
 repository: https://github.com/baccusf/inappwebview_inspector
 issue_tracker: https://github.com/baccusf/inappwebview_inspector/issues
+topics:
+  - webview
+  - inappwebview
+  - inspector
+  - debugging
+  - devtools
 
 environment:
-  sdk: ^3.5.0
-  flutter: ">=3.24.0"
+  sdk: ^3.6.0
+  flutter: ">=3.27.0"
 
 dependencies:
   flutter:
@@ -17,7 +23,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
