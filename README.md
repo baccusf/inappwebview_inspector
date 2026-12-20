@@ -729,9 +729,11 @@ cd example && flutter run
 
 ## 📋 Requirements
 
-- **Flutter**: >= 3.24.0
-- **Dart**: >= 3.5.0  
+- **Flutter**: >= 3.27.0
+- **Dart**: >= 3.6.0
 - **flutter_inappwebview**: >= 6.1.5
+
+> **Android Built-in Kotlin (AGP 9.0+) Note**: `inappwebview_inspector` is a pure Dart package with no Android Gradle plugin conflicts. For apps targeting AGP 9.0+ / Built-in Kotlin, use `flutter_inappwebview: ^6.2.0-beta.3` (or the latest AGP 9-compatible release) to avoid legacy `proguard-android.txt` errors in `flutter_inappwebview_android` 1.1.x. See [example/android](example/android/) for a verified AGP 9.0.1 / Built-in Kotlin setup.
 
 ## 🌐 Platform Support
 
