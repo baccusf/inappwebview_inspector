@@ -214,7 +214,33 @@ class _MyWebViewPageState extends State<MyWebViewPage> {
 }
 ```
 
-### 4. インスペクター表示制御
+### 4. ウィジェットラップ不要の Controller Extension と静的 Tear-off
+
+`InAppWebView` を別ウィジェットでラップすることなく、`webViewId` の重複記述なしでシンプルに連携できます：
+
+```dart
+InAppWebView(
+  initialUrlRequest: URLRequest(url: WebUri('https://flutter.dev')),
+  onWebViewCreated: (controller) {
+    webViewController = controller;
+    // 1回だけ登録（id 省略時は webview_1, webview_2 ... を自動生成）
+    controller.registerInspector(id: 'main_webview', url: 'https://flutter.dev');
+  },
+  // 静的 tear-off をそのまま渡すだけでマルチ WebView も自動ルーティング
+  onLoadStop: InAppWebViewInspector.handleLoadStop,
+  onUpdateVisitedHistory: InAppWebViewInspector.handleUpdateVisitedHistory,
+  onConsoleMessage: InAppWebViewInspector.handleConsoleMessage,
+)
+
+// カスタムコールバック内で使う場合:
+// controller.updateInspectorUrl(url);
+// controller.logInspectorConsole(message);
+//
+// dispose() で解除する場合:
+// webViewController?.unregisterInspector();
+```
+
+### 5. インスペクター表示制御
 
 ```dart
 // インスペクター表示/非表示 - UIが自動的にオーバーレイとして注入されます！

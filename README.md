@@ -214,7 +214,33 @@ class _MyWebViewPageState extends State<MyWebViewPage> {
 }
 ```
 
-### 4. Control Inspector Visibility
+### 4. Zero-Wrapper Controller Extension & Static Tear-offs
+
+Avoid repeating `webViewId` strings across callbacks without wrapping `InAppWebView` in an extra widget:
+
+```dart
+InAppWebView(
+  initialUrlRequest: URLRequest(url: WebUri('https://flutter.dev')),
+  onWebViewCreated: (controller) {
+    webViewController = controller;
+    // Register once (id is optional; auto-generates webview_1, webview_2, ... if omitted)
+    controller.registerInspector(id: 'main_webview', url: 'https://flutter.dev');
+  },
+  // Reuse static tear-offs — automatically routes to each controller's registered ID
+  onLoadStop: InAppWebViewInspector.handleLoadStop,
+  onUpdateVisitedHistory: InAppWebViewInspector.handleUpdateVisitedHistory,
+  onConsoleMessage: InAppWebViewInspector.handleConsoleMessage,
+)
+
+// Or inside custom callbacks:
+// controller.updateInspectorUrl(url);
+// controller.logInspectorConsole(consoleMessage);
+//
+// And in dispose():
+// webViewController?.unregisterInspector();
+```
+
+### 5. Control Inspector Visibility
 
 ```dart
 // Show/hide inspector - UI automatically injects as overlay!

@@ -11,8 +11,26 @@ class InAppWebViewInspector {
   static final GlobalKey<NavigatorState> _navigatorKey =
       GlobalKey<NavigatorState>();
 
+  /// Weak-reference mapping from controller instance to registered WebView ID
+  static final Expando<String> _controllerIds =
+      Expando<String>('inappwebview_inspector_controller_id');
+
+  /// Counter for auto-generated WebView IDs
+  static int _autoWebViewCounter = 0;
+
   /// Get NavigatorKey for MaterialApp
   static GlobalKey<NavigatorState> get navigatorKey => _navigatorKey;
+
+  /// Generates a unique auto WebView ID (`webview_1`, `webview_2`, ...).
+  static String nextAutoWebViewId() {
+    _autoWebViewCounter++;
+    return 'webview_$_autoWebViewCounter';
+  }
+
+  /// Returns the WebView ID associated with [controller], if registered.
+  static String? getRegisteredWebViewId(InAppWebViewController controller) {
+    return _controllerIds[controller];
+  }
 
   /// Initialize WebView inspection with default configuration
   static void initialize({
@@ -118,6 +136,12 @@ class InAppWebViewInspector {
 
   /// Dispose the inspector
   static void dispose() {
+    if (isInitialized) {
+      for (final webView in instance.webViews.values) {
+        _controllerIds[webView.controller] = null;
+      }
+    }
+    _autoWebViewCounter = 0;
     InAppWebViewInspectorService.unregister();
     InAppWebViewInspectorFactory.dispose();
   }
@@ -130,15 +154,71 @@ class InAppWebViewInspector {
     if (!isInitialized) {
       return;
     }
+    _controllerIds[controller] = id;
     instance.registerWebView(id, controller, url);
   }
 
-  /// Unregister a WebView
+  /// Unregister a WebView by ID
   static void unregisterWebView(String id) {
     if (!isInitialized) {
       return;
     }
+    final existing = instance.webViews[id];
+    if (existing != null) {
+      _controllerIds[existing.controller] = null;
+    }
     instance.unregisterWebView(id);
+  }
+
+  /// Unregister a WebView using its controller instance
+  static void unregisterController(InAppWebViewController controller) {
+    final id = _controllerIds[controller];
+    _controllerIds[controller] = null;
+    if (id != null && isInitialized) {
+      instance.unregisterWebView(id);
+    }
+  }
+
+  /// Static tear-off for `InAppWebView.onLoadStop`.
+  ///
+  /// Automatically resolves the registered WebView ID from [controller].
+  static void handleLoadStop(InAppWebViewController controller, WebUri? url) {
+    if (!isInitialized || url == null) {
+      return;
+    }
+    final id = _controllerIds[controller];
+    if (id == null) {
+      return;
+    }
+    instance.updateWebViewUrl(id, url.toString());
+  }
+
+  /// Static tear-off for `InAppWebView.onUpdateVisitedHistory` (SPA navigation).
+  ///
+  /// Automatically resolves the registered WebView ID from [controller].
+  static void handleUpdateVisitedHistory(
+    InAppWebViewController controller,
+    WebUri? url,
+    bool? isReload,
+  ) {
+    handleLoadStop(controller, url);
+  }
+
+  /// Static tear-off for `InAppWebView.onConsoleMessage`.
+  ///
+  /// Automatically resolves the registered WebView ID from [controller].
+  static void handleConsoleMessage(
+    InAppWebViewController controller,
+    ConsoleMessage consoleMessage,
+  ) {
+    if (!isInitialized) {
+      return;
+    }
+    final id = _controllerIds[controller];
+    if (id == null) {
+      return;
+    }
+    instance.addConsoleLog(id, consoleMessage);
   }
 
   /// Add console log from WebView

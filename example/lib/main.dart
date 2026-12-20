@@ -127,17 +127,18 @@ class _WebViewExampleState extends State<WebViewExample> {
               onWebViewCreated: (controller) {
                 _webViewController = controller;
 
-                // Register this WebView with the inspector using a descriptive identifier
-                // This automatically enables the inspector and makes the WebView visible
-                InAppWebViewInspector.registerWebView(
-                    _webViewId, controller, _currentUrl);
+                // Register this WebView via controller extension (remembers ID automatically)
+                controller.registerInspector(
+                  id: _webViewId,
+                  url: _currentUrl,
+                );
               },
               onLoadStop: (controller, url) {
+                // Update URL in inspector without repeating WebView ID
+                controller.updateInspectorUrl(url);
+
                 if (url != null) {
                   final urlString = url.toString();
-
-                  // Update URL in inspector
-                  InAppWebViewInspector.updateWebViewUrl(_webViewId, urlString);
 
                   // Only update _currentUrl if it's in our predefined list
                   // to avoid DropdownButton assertion errors
@@ -153,10 +154,9 @@ class _WebViewExampleState extends State<WebViewExample> {
                   }
                 }
               },
-              onConsoleMessage: (controller, consoleMessage) {
-                // Forward console messages to inspector
-                InAppWebViewInspector.addConsoleLog(_webViewId, consoleMessage);
-              },
+              onUpdateVisitedHistory:
+                  InAppWebViewInspector.handleUpdateVisitedHistory,
+              onConsoleMessage: InAppWebViewInspector.handleConsoleMessage,
               initialSettings: InAppWebViewSettings(
                 isInspectable: true,
                 javaScriptEnabled: true,
@@ -354,8 +354,8 @@ class _WebViewExampleState extends State<WebViewExample> {
 
   @override
   void dispose() {
-    // Unregister the WebView
-    InAppWebViewInspector.unregisterWebView(_webViewId);
+    // Unregister the WebView using controller extension
+    _webViewController?.unregisterInspector();
     super.dispose();
   }
 }
