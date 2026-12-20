@@ -35,6 +35,9 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   InAppWebViewInspectorImpl(
       [this._config = InAppWebViewInspectorConfig.defaultConfig]);
 
+  /// Current inspector configuration
+  InAppWebViewInspectorConfig get config => _config;
+
   // Stream getters for reactive updates
   Stream<List<InAppWebViewInspectorConsoleMessage>> get consoleLogsStream =>
       _consoleLogsController.stream;
@@ -71,7 +74,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       _safeAdd(_enabledController, _isInspectorEnabled);
     }
 
-    _safeAdd(_webViewsController, Map.unmodifiable(_webViews));
+    _safeAdd(
+      _webViewsController,
+      Map<String, InAppWebViewInspectorInstance>.unmodifiable(_webViews),
+    );
 
     if (_config.debugMode) {
       debugPrint('InAppWebViewInspector: Registered WebView $id');
@@ -87,7 +93,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       _safeAdd(_activeWebViewController, _activeWebViewId);
     }
 
-    _safeAdd(_webViewsController, Map.unmodifiable(_webViews));
+    _safeAdd(
+      _webViewsController,
+      Map<String, InAppWebViewInspectorInstance>.unmodifiable(_webViews),
+    );
 
     if (_config.debugMode) {
       debugPrint('InAppWebViewInspector: Unregistered WebView $id');
@@ -102,7 +111,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       });
       _activeWebViewId = id;
       _safeAdd(_activeWebViewController, _activeWebViewId);
-      _safeAdd(_webViewsController, Map.unmodifiable(_webViews));
+      _safeAdd(
+        _webViewsController,
+        Map<String, InAppWebViewInspectorInstance>.unmodifiable(_webViews),
+      );
     }
   }
 
@@ -116,7 +128,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
         setActiveWebView(id);
       }
 
-      _safeAdd(_webViewsController, Map.unmodifiable(_webViews));
+      _safeAdd(
+        _webViewsController,
+        Map<String, InAppWebViewInspectorInstance>.unmodifiable(_webViews),
+      );
     }
   }
 
@@ -125,7 +140,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
     final webView = _webViews[id];
     if (webView != null) {
       webView.url = url;
-      _safeAdd(_webViewsController, Map.unmodifiable(_webViews));
+      _safeAdd(
+        _webViewsController,
+        Map<String, InAppWebViewInspectorInstance>.unmodifiable(_webViews),
+      );
     }
   }
 
@@ -161,13 +179,19 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       _consoleLogs.removeRange(_config.maxConsoleLogCount, _consoleLogs.length);
     }
 
-    _safeAdd(_consoleLogsController, List.unmodifiable(_consoleLogs));
+    _safeAdd(
+      _consoleLogsController,
+      List<InAppWebViewInspectorConsoleMessage>.unmodifiable(_consoleLogs),
+    );
   }
 
   @override
   void clearConsoleLogs() {
     _consoleLogs.clear();
-    _safeAdd(_consoleLogsController, List.unmodifiable(_consoleLogs));
+    _safeAdd(
+      _consoleLogsController,
+      List<InAppWebViewInspectorConsoleMessage>.unmodifiable(_consoleLogs),
+    );
   }
 
   @override
@@ -200,119 +224,129 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
           .evaluateJavascript(source: wrappedScript);
 
       // Enhanced result handling
-      if (result != null) {
-        String resultString;
-        try {
-          if (result is Map) {
-            // Handle structured results from safe serialization
-            if (result.containsKey('type')) {
-              switch (result['type']) {
-                case 'DOM_ELEMENT':
-                  final tagName = result['tagName']?.toString() ?? 'unknown';
-                  final id = result['id']?.toString() ?? '';
-                  final className = result['className']?.toString() ?? '';
-                  final textContent = result['textContent']?.toString() ?? '';
-                  resultString =
-                      'DOM Element: <$tagName>${id.isNotEmpty ? ' id="$id"' : ''}${className.isNotEmpty ? ' class="$className"' : ''} textContent: "$textContent"';
-                  break;
-                case 'NODE_COLLECTION':
-                  final items = result['items'] as List? ?? [];
-                  final itemStrings = items.map((item) {
-                    final tag = item['tagName']?.toString() ?? 'unknown';
-                    final id = item['id']?.toString() ?? '';
-                    final className = item['className']?.toString() ?? '';
-                    final textContent = item['textContent']?.toString() ?? '';
+      if (result is Map && result['type'] == 'EXECUTION_ERROR') {
+        final errorMessage = result['error']?.toString() ?? 'Unknown error';
+        addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
+          webViewId: _activeWebViewId,
+          level: ConsoleMessageLevel.ERROR,
+          message: '>> Error: $errorMessage',
+          source: 'InAppWebViewInspector',
+          line: 0,
+          timestamp: DateTime.now(),
+        ));
+        _config.onError?.call(errorMessage, _activeWebViewId);
+      } else if (_config.enableAutoResultLogging) {
+        if (result != null) {
+          String resultString;
+          try {
+            if (result is Map) {
+              // Handle structured results from safe serialization
+              if (result.containsKey('type')) {
+                switch (result['type']) {
+                  case 'DOM_ELEMENT':
+                    final tagName = result['tagName']?.toString() ?? 'unknown';
+                    final id = result['id']?.toString() ?? '';
+                    final className = result['className']?.toString() ?? '';
+                    final textContent = result['textContent']?.toString() ?? '';
+                    resultString =
+                        'DOM Element: <$tagName>${id.isNotEmpty ? ' id="$id"' : ''}${className.isNotEmpty ? ' class="$className"' : ''} textContent: "$textContent"';
+                    break;
+                  case 'NODE_COLLECTION':
+                    final items = result['items'] as List? ?? [];
+                    final itemStrings = items.map((item) {
+                      final tag = item['tagName']?.toString() ?? 'unknown';
+                      final id = item['id']?.toString() ?? '';
+                      final className = item['className']?.toString() ?? '';
+                      final textContent = item['textContent']?.toString() ?? '';
 
-                    String desc = '<$tag';
-                    if (id.isNotEmpty) {
-                      desc += ' id="$id"';
-                    }
-                    if (className.isNotEmpty) {
-                      desc += ' class="$className"';
-                    }
-                    desc += '>';
-                    if (textContent.isNotEmpty) {
-                      desc += ' "$textContent"';
-                    }
+                      String desc = '<$tag';
+                      if (id.isNotEmpty) {
+                        desc += ' id="$id"';
+                      }
+                      if (className.isNotEmpty) {
+                        desc += ' class="$className"';
+                      }
+                      desc += '>';
+                      if (textContent.isNotEmpty) {
+                        desc += ' "$textContent"';
+                      }
 
-                    return desc;
-                  }).toList();
+                      return desc;
+                    }).toList();
 
-                  resultString =
-                      'NodeList (${result['length']} items): ${itemStrings.join(', ')}';
-                  break;
-                case 'FUNCTION':
-                  resultString =
-                      'Function: ${result['name']}() { ${result['source']} }';
-                  break;
-                case 'EXECUTION_ERROR':
-                  resultString = 'Error: ${result['error']}';
-                  break;
-                default:
-                  resultString = jsonEncode(result);
+                    resultString =
+                        'NodeList (${result['length']} items): ${itemStrings.join(', ')}';
+                    break;
+                  case 'FUNCTION':
+                    resultString =
+                        'Function: ${result['name']}() { ${result['source']} }';
+                    break;
+                  default:
+                    resultString = jsonEncode(result);
+                }
+              } else {
+                resultString = jsonEncode(result);
               }
+            } else if (result is List) {
+              // Handle array results (e.g., from querySelectorAll)
+              if (result.isNotEmpty &&
+                  result.first is Map &&
+                  result.first.containsKey('tagName')) {
+                final elementStrings = result.map((item) {
+                  final tag = item['tagName']?.toString() ?? 'unknown';
+                  final id = item['id']?.toString() ?? '';
+                  final className = item['className']?.toString() ?? '';
+                  final textContent = item['textContent']?.toString() ?? '';
+
+                  String desc = '<$tag';
+                  if (id.isNotEmpty) {
+                    desc += ' id="$id"';
+                  }
+                  if (className.isNotEmpty) {
+                    desc += ' class="$className"';
+                  }
+                  desc += '>';
+                  if (textContent.isNotEmpty) {
+                    desc += ' "$textContent"';
+                  }
+
+                  return desc;
+                }).toList();
+
+                resultString =
+                    'Elements (${result.length}): ${elementStrings.join(', ')}';
+              } else {
+                resultString = jsonEncode(result);
+              }
+            } else if (result is String) {
+              resultString = result;
             } else {
-              resultString = jsonEncode(result);
+              resultString = result.toString();
             }
-          } else if (result is List) {
-            // Handle array results (e.g., from querySelectorAll)
-            if (result.isNotEmpty &&
-                result.first is Map &&
-                result.first.containsKey('tagName')) {
-              final elementStrings = result.map((item) {
-                final tag = item['tagName']?.toString() ?? 'unknown';
-                final id = item['id']?.toString() ?? '';
-                final className = item['className']?.toString() ?? '';
-                final textContent = item['textContent']?.toString() ?? '';
-
-                String desc = '<$tag';
-                if (id.isNotEmpty) {
-                  desc += ' id="$id"';
-                }
-                if (className.isNotEmpty) {
-                  desc += ' class="$className"';
-                }
-                desc += '>';
-                if (textContent.isNotEmpty) {
-                  desc += ' "$textContent"';
-                }
-
-                return desc;
-              }).toList();
-
-              resultString =
-                  'Elements (${result.length}): ${elementStrings.join(', ')}';
-            } else {
-              resultString = jsonEncode(result);
-            }
-          } else if (result is String) {
-            resultString = result;
-          } else {
-            resultString = result.toString();
+          } catch (e) {
+            resultString = '[Cannot convert result to string: $e]';
           }
-        } catch (e) {
-          resultString = '[Cannot convert result to string: $e]';
-        }
 
-        // Add result message to console output with ">>" prefix
-        addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
-          webViewId: _activeWebViewId,
-          level: ConsoleMessageLevel.LOG,
-          message: '>> $resultString',
-          source: null,
-          line: null,
-          timestamp: DateTime.now(),
-        ));
-      } else {
-        // Show when result is explicitly null
-        addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
-          webViewId: _activeWebViewId,
-          level: ConsoleMessageLevel.LOG,
-          message: '>> null',
-          source: null,
-          line: null,
-          timestamp: DateTime.now(),
-        ));
+          // Add result message to console output with ">>" prefix
+          addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
+            webViewId: _activeWebViewId,
+            level: ConsoleMessageLevel.LOG,
+            message: '>> $resultString',
+            source: null,
+            line: null,
+            timestamp: DateTime.now(),
+          ));
+        } else {
+          // Show when result is explicitly null
+          addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
+            webViewId: _activeWebViewId,
+            level: ConsoleMessageLevel.LOG,
+            message: '>> null',
+            source: null,
+            line: null,
+            timestamp: DateTime.now(),
+          ));
+        }
       }
 
       // Call custom callback if provided

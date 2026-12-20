@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'inappwebview_inspector_interface.dart';
 import 'inappwebview_inspector_factory.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
@@ -121,55 +122,86 @@ class InAppWebViewInspector {
     InAppWebViewInspectorFactory.dispose();
   }
 
-  // Convenience methods that delegate to the instance
+  // Convenience methods that delegate to the instance (safe no-op when uninitialized)
 
   /// Register a WebView for inspection
-  static void registerWebView(String id, controller, String url) {
+  static void registerWebView(
+      String id, InAppWebViewController controller, String url) {
+    if (!isInitialized) {
+      return;
+    }
     instance.registerWebView(id, controller, url);
   }
 
   /// Unregister a WebView
   static void unregisterWebView(String id) {
+    if (!isInitialized) {
+      return;
+    }
     instance.unregisterWebView(id);
   }
 
   /// Add console log from WebView
-  static void addConsoleLog(String webViewId, consoleMessage) {
+  static void addConsoleLog(String webViewId, ConsoleMessage consoleMessage) {
+    if (!isInitialized) {
+      return;
+    }
     instance.addConsoleLog(webViewId, consoleMessage);
   }
 
   /// Set WebView visibility
   static void setWebViewVisibility(String id, bool isVisible) {
+    if (!isInitialized) {
+      return;
+    }
     instance.setWebViewVisibility(id, isVisible);
   }
 
   /// Update WebView URL
   static void updateWebViewUrl(String id, String url) {
+    if (!isInitialized) {
+      return;
+    }
     instance.updateWebViewUrl(id, url);
   }
 
   /// Show inspector
   static void show() {
+    if (!isInitialized) {
+      return;
+    }
     instance.showInspector();
   }
 
   /// Hide inspector
   static void hide() {
+    if (!isInitialized) {
+      return;
+    }
     instance.hideInspector();
   }
 
   /// Toggle inspector visibility
   static void toggle() {
+    if (!isInitialized) {
+      return;
+    }
     instance.toggleInspectorVisibility();
   }
 
   /// Enable inspector
   static void enable() {
+    if (!isInitialized) {
+      return;
+    }
     instance.enableInspector();
   }
 
   /// Disable inspector
   static void disable() {
+    if (!isInitialized) {
+      return;
+    }
     instance.disableInspector();
   }
 
