@@ -76,21 +76,28 @@ The package follows a clean architecture pattern with clear separation of concer
 lib/
 ├── src/
 │   ├── core/                    # Core inspection logic
-│   │   ├── inappwebview_inspector.dart           # Main convenience class
-│   │   ├── inappwebview_inspector_interface.dart # Interface definitions
-│   │   ├── inappwebview_inspector_impl.dart      # Core implementation with enhanced script execution
+│   │   ├── inappwebview_inspector.dart           # Main convenience class (no-op when uninitialized)
+│   │   ├── inappwebview_inspector_interface.dart # Interface definitions & reactive stream contract
+│   │   ├── inappwebview_inspector_impl.dart      # Core implementation with UTF-8/multi-statement JS execution
 │   │   └── inappwebview_inspector_factory.dart   # Factory & service locator
 │   ├── services/                # Business logic services
 │   │   ├── inappwebview_inspector_script_history.dart         # History data model
-│   │   └── inappwebview_inspector_script_history_manager.dart # Memory-based history persistence
-│   ├── ui/                     # UI components
-│   │   ├── inappwebview_inspector_widget.dart              # Main UI widget with minimal mode support
-│   │   ├── inappwebview_inspector_focus_controller.dart    # Focus management
+│   │   └── inappwebview_inspector_script_history_manager.dart # Memory-based history manager
+│   ├── ui/                     # Modular UI components
+│   │   ├── inappwebview_inspector_widget.dart                 # Main draggable inspector orchestrator
+│   │   ├── inappwebview_inspector_overlay_manager.dart        # Auto-injection overlay manager
+│   │   ├── inappwebview_inspector_header_widget.dart          # Header bar & size mode controls
+│   │   ├── inappwebview_inspector_webview_selector.dart       # Active WebView selector & dropdown
+│   │   ├── inappwebview_inspector_console_input.dart          # JavaScript input & execute button
+│   │   ├── inappwebview_inspector_console_output.dart         # Timestamped console output panel
+│   │   ├── inappwebview_inspector_history_popup.dart          # Script history popup
+│   │   ├── inappwebview_inspector_minimal_view.dart           # Compact floating indicator view
+│   │   ├── inappwebview_inspector_focus_controller.dart       # Focus management
 │   │   └── inappwebview_inspector_script_history_controller.dart # History state controller
 │   └── utils/                  # Utilities and constants
 │       ├── inappwebview_inspector_constants.dart        # UI and system constants
-│       ├── inappwebview_inspector_localizations.dart    # Multi-language support
-│       └── inappwebview_inspector_script_utils.dart     # Script execution utilities for DOM handling
+│       ├── inappwebview_inspector_localizations.dart    # 8-language support (BCP-47 compatible)
+│       └── inappwebview_inspector_script_utils.dart     # Quote normalization, UTF-8 Base64 & safe serialization
 └── inappwebview_inspector.dart  # Public API exports
 ```
 
@@ -243,12 +250,11 @@ This structured approach ensures consistent quality, proper documentation, and m
 
 ### Runtime Dependencies
 - `flutter`: Core Flutter framework
-- `flutter_inappwebview: ^6.0.0`: WebView implementation
-- `shared_preferences: ^2.0.0`: Local data persistence
+- `flutter_inappwebview: ^6.1.5`: WebView implementation (`example` uses `^6.2.0-beta.3` for AGP 9 / Built-in Kotlin compatibility)
 
 ### Development Dependencies
 - `flutter_test`: Testing framework
-- `flutter_lints: ^5.0.0`: Dart/Flutter linting rules
+- `flutter_lints: ^6.0.0`: Dart/Flutter linting rules
 
 ## Integration Patterns
 
@@ -320,10 +326,10 @@ The package supports Android and iOS platforms:
 
 ## Development Environment
 
-- **Flutter**: >= 3.0.0
-- **Dart**: >= 3.0.6
+- **Flutter**: >= 3.27.0
+- **Dart**: >= 3.6.0
 - **IDE**: VS Code or Android Studio with Flutter extensions
-- **Testing**: Use `flutter test` for unit tests, `cd example && flutter run` for integration testing
+- **Testing**: Use `flutter test` (root) and `cd example && flutter test` for automated tests, `cd example && flutter run` for integration testing
 
 ## Key Features
 
@@ -399,30 +405,9 @@ inappwebview_inspector_localizations.dart      # Localization
 ## Critical Implementation Notes
 
 ### Widget Placement
-**⚠️ Important**: `InAppWebViewInspectorWidget` must be placed in the correct context:
-- ✅ **Recommended**: Inside Scaffold body Stack
-- ❌ **Not Recommended**: Direct use in MaterialApp.builder (no Overlay context)
-
-```dart
-// ✅ Correct usage
-Scaffold(
-  body: Stack(
-    children: [
-      // Your main UI
-      Column(...),
-      // Inspector widget
-      const InAppWebViewInspectorWidget(),
-    ],
-  ),
-)
-
-// ❌ Incorrect usage - Will cause overlay errors
-MaterialApp(
-  builder: (context, child) => Stack(
-    children: [child!, const InAppWebViewInspectorWidget()],
-  ),
-)
-```
+- ✅ **Recommended (Zero-Setup Auto Injection)**: Add `navigatorKey: InAppWebViewInspector.navigatorKey` to `MaterialApp` and call `InAppWebViewInspector.toggle()` / `show()`. `InAppWebViewInspectorOverlayManager` inserts a single `OverlayEntry` on the root overlay.
+- ✅ **Supported (Manual Placement)**: Place `const InAppWebViewInspectorWidget()` inside a `Scaffold` `body` `Stack`. When a manual widget is mounted, auto-injection is automatically suppressed to prevent duplicate views.
+- ❌ **Avoid**: Direct manual placement in `MaterialApp.builder` without an `Overlay` context.
 
 ### Known Issues & Solutions
 1. **"No Overlay widget found"**: Place widget inside Scaffold Stack instead of MaterialApp.builder

@@ -507,9 +507,11 @@ dependency_overrides:
 
 ## 📋 要件
 
-- **Flutter**: >= 3.24.0
-- **Dart**: >= 3.5.0  
+- **Flutter**: >= 3.27.0
+- **Dart**: >= 3.6.0
 - **flutter_inappwebview**: >= 6.1.5
+
+> **Android Built-in Kotlin (AGP 9.0+) について**: `inappwebview_inspector` 自体は純粋な Dart パッケージであり、Android Gradle プラグインの競合はありません。AGP 9.0+ / Built-in Kotlin 環境では、`flutter_inappwebview_android` 1.1.x の旧 `proguard-android.txt` エラーを回避するため `flutter_inappwebview: ^6.2.0-beta.3`（または最新の AGP 9 対応バージョン）の使用を推奨します。設定例は [example/android](example/android/) を参照してください。
 
 ## 🌐 プラットフォームサポート
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 // 포커스 컨트롤러
 class InAppWebViewInspectorFocusController {

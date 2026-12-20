@@ -38,7 +38,7 @@ localizations: InAppWebViewInspectorLocalizations.korean,
 - JavaScript Placeholder: "JavaScript를 입력해주세요..."
 - Execute: "실행"
 - History: "히스토리"
-- Console Output: "Console Output"
+- Console Output: "콘솔 출력"
 
 ### Japanese
 ```dart
@@ -129,7 +129,7 @@ For advanced usage with custom configuration:
 ```dart
 void main() {
   InAppWebViewInspector.initializeWithConfig(
-    InspectorConfig(
+    InAppWebViewInspectorConfig(
       debugMode: true,
       maxConsoleLogCount: 1000,
       enableScriptHistory: true,
