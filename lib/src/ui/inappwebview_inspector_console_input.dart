@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../utils/inappwebview_inspector_constants.dart';
 import '../utils/inappwebview_inspector_localizations.dart';

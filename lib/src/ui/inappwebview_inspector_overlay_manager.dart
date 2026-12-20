@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'inappwebview_inspector_widget.dart';
 import '../core/inappwebview_inspector_interface.dart';
 
