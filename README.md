@@ -70,7 +70,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.3.0
+  inappwebview_inspector: ^0.4.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -214,7 +214,33 @@ class _MyWebViewPageState extends State<MyWebViewPage> {
 }
 ```
 
-### 4. Control Inspector Visibility
+### 4. Zero-Wrapper Controller Extension & Static Tear-offs
+
+Avoid repeating `webViewId` strings across callbacks without wrapping `InAppWebView` in an extra widget:
+
+```dart
+InAppWebView(
+  initialUrlRequest: URLRequest(url: WebUri('https://flutter.dev')),
+  onWebViewCreated: (controller) {
+    webViewController = controller;
+    // Register once (id is optional; auto-generates webview_1, webview_2, ... if omitted)
+    controller.registerInspector(id: 'main_webview', url: 'https://flutter.dev');
+  },
+  // Reuse static tear-offs — automatically routes to each controller's registered ID
+  onLoadStop: InAppWebViewInspector.handleLoadStop,
+  onUpdateVisitedHistory: InAppWebViewInspector.handleUpdateVisitedHistory,
+  onConsoleMessage: InAppWebViewInspector.handleConsoleMessage,
+)
+
+// Or inside custom callbacks:
+// controller.updateInspectorUrl(url);
+// controller.logInspectorConsole(consoleMessage);
+//
+// And in dispose():
+// webViewController?.unregisterInspector();
+```
+
+### 5. Control Inspector Visibility
 
 ```dart
 // Show/hide inspector - UI automatically injects as overlay!
@@ -556,7 +582,7 @@ MaterialApp(
 #### Step 1: Update Dependencies
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.3.0  # Updated
+  inappwebview_inspector: ^0.4.0  # Updated
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -673,7 +699,7 @@ Scaffold(
 If your app uses flutter_inappwebview from git source:
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.3.0
+  inappwebview_inspector: ^0.4.0
   flutter_inappwebview:
     git:
       url: https://github.com/pichillilorenzo/flutter_inappwebview.git

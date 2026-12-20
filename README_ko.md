@@ -70,7 +70,7 @@
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.3.0
+  inappwebview_inspector: ^0.4.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -214,7 +214,33 @@ class _MyWebViewPageState extends State<MyWebViewPage> {
 }
 ```
 
-### 4. 검사기 가시성 제어
+### 4. 위젯 래핑 없는 Controller Extension 및 정적 Tear-off
+
+`InAppWebView`를 별도 위젯으로 감싸지 않고도 `webViewId` 반복 입력 없이 깔끔하게 연동할 수 있습니다:
+
+```dart
+InAppWebView(
+  initialUrlRequest: URLRequest(url: WebUri('https://flutter.dev')),
+  onWebViewCreated: (controller) {
+    webViewController = controller;
+    // 한 번만 등록 (id 생략 시 webview_1, webview_2 ... 자동 생성)
+    controller.registerInspector(id: 'main_webview', url: 'https://flutter.dev');
+  },
+  // 정적 tear-off 그대로 전달 — 멀티 WebView도 컨트롤러별 ID로 자동 라우팅
+  onLoadStop: InAppWebViewInspector.handleLoadStop,
+  onUpdateVisitedHistory: InAppWebViewInspector.handleUpdateVisitedHistory,
+  onConsoleMessage: InAppWebViewInspector.handleConsoleMessage,
+)
+
+// 커스텀 콜백 내부에서 사용할 때:
+// controller.updateInspectorUrl(url);
+// controller.logInspectorConsole(message);
+//
+// dispose()에서 해제할 때:
+// webViewController?.unregisterInspector();
+```
+
+### 5. 검사기 가시성 제어
 
 ```dart
 // 검사기 표시/숨기기 - UI가 자동으로 오버레이로 주입됩니다!
@@ -402,7 +428,7 @@ MaterialApp(
 #### 1단계: 의존성 업데이트
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.3.0  # 업데이트됨
+  inappwebview_inspector: ^0.4.0  # 업데이트됨
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -519,7 +545,7 @@ Scaffold(
 앱에서 flutter_inappwebview를 git 소스로 사용하는 경우:
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.3.0
+  inappwebview_inspector: ^0.4.0
   flutter_inappwebview:
     git:
       url: https://github.com/pichillilorenzo/flutter_inappwebview.git

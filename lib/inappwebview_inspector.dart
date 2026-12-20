@@ -1,5 +1,6 @@
 // Core exports
 export 'src/core/inappwebview_inspector.dart';
+export 'src/core/inappwebview_inspector_controller_extension.dart';
 export 'src/core/inappwebview_inspector_interface.dart';
 export 'src/core/inappwebview_inspector_factory.dart';
 
