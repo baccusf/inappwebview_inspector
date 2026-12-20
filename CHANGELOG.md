@@ -5,6 +5,51 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-20
+
+### ✨ Major Improvements & Features
+
+- **Android Built-in Kotlin (AGP 9.0+) Support (#22)**:
+  - Migrated `example/android` to Built-in Kotlin with AGP `9.0.1`, Gradle `9.1.0`, Java/JVM 17, and top-level `kotlin { compilerOptions }`.
+  - Updated `example` dependency to `flutter_inappwebview: ^6.2.0-beta.3` for AGP 9 ProGuard compatibility (root package remains compatible with `^6.1.5`).
+  - Aligned minimum SDK constraints to **Flutter `>=3.27.0`** and **Dart `^3.6.0`** to match `Color.withValues` usage.
+- **Complete 8-Language Localization & BCP-47 Support (#28)**:
+  - Localized all previously hardcoded UI strings (header title, button tooltips, URL states, usage count formatting, relative timestamps, and Korean `consoleOutput`) across all 8 presets while keeping custom `InAppWebViewInspectorLocalizations(...)` constructors backward compatible.
+  - Added BCP-47 hyphen/underscore tag parsing (`ko-KR`, `zh-Hans-CN`, `pt-BR`, etc.) to `getByLanguageCode()`.
+- **Modular Widget Architecture & Interface Streams (#29)**:
+  - Exposed reactive streams (`consoleLogsStream`, `activeWebViewIdStream`, `isInspectorVisibleStream`, `isInspectorEnabledStream`, `webViewsStream`) and `config` directly on `InAppWebViewInspectorInterface`, eliminating concrete `InAppWebViewInspectorImpl` downcasting.
+  - Decomposed `InAppWebViewInspectorWidget` into focused sub-widgets (`WebViewSelector`, `ConsoleInput`, `ConsoleOutput`, `HistoryPopup`, `MinimalView`), cached error presence in minimal mode, and improved default console badge color contrast.
+- **CI, Lints & Package Hygiene (#31, #32, #33)**:
+  - Upgraded `flutter_lints` to `^6.0.0`, strengthened `analysis_options.yaml`, and added `pub.dev` `topics` and `.pubignore`.
+  - Added GitHub Actions CI workflow (`.github/workflows/ci.yml`) for formatting, static analysis, unit/widget tests, and `pub publish --dry-run` validation.
+  - Ensured zero-warning static analysis on Flutter 3.47–3.50+ while maintaining Flutter `>=3.27.0` compatibility.
+
+### 🐛 Critical Bug Fixes
+
+- **Prevented Duplicate Inspector Views & Orphan Overlays (#19)**:
+  - Suppressed auto-injection (and removed existing auto overlays) when a manually placed `InAppWebViewInspectorWidget` is mounted.
+  - Fixed `_startContextSearch()` timer race condition by cancelling overlapping timers and guarding `_createOverlay()` against duplicate insertion.
+  - Added `rootOverlay: true`, `context.mounted` checks, `OverlayEntry.dispose()`, idempotent `dispose()`, `Factory.initialize()` cleanup, `toggleInspectorEnabled()` overlay hiding, and `!isClosed` stream guards.
+- **Repaired JavaScript Execution Engine (#20)**:
+  - Fixed broken Unicode smart quote normalization (`\u201C`, `\u201D`, `\u2018`, `\u2019`).
+  - Fixed UTF-8 corruption (Korean/Japanese/emoji) in Base64 script decoding using `TextDecoder('utf-8')`.
+  - Enabled multi-statement scripts, object literals, top-level `return` snippets, and `WeakSet`-based circular object serialization.
+- **Fixed UI Crashes & Infinite Rebuild Loop (#21)**:
+  - Eliminated infinite post-frame rebuild loop in `maximized` mode.
+  - Fixed `clamp()` `ArgumentError` crash on viewports narrower than 350px.
+- **Release-Mode Safety, Config Wiring & Log Ordering (#24, #25, #26)**:
+  - Made all `InAppWebViewInspector` static convenience methods safe no-ops when uninitialized and enforced explicit `InAppWebViewController` / `ConsoleMessage` parameter types.
+  - Wired previously ignored `enableAutoResultLogging`, `enableScriptHistory`, `maxScriptHistoryCount`, and active config inheritance for manually placed widgets.
+  - Fixed console execution log ordering so user input (`>`) always precedes output (`>>`).
+  - Expanded unit/widget test suite from 6 to 37 tests and fixed `example/test/widget_test.dart`.
+
+### ⚠️ Breaking / Migration Notes
+
+- **Minimum SDK**: Updated from `Flutter >=3.24.0 / Dart ^3.5.0` to `Flutter >=3.27.0 / Dart ^3.6.0` (matching existing `Color.withValues` API usage).
+- **Custom `InAppWebViewInspectorInterface` Implementers**: Must implement `config` and the 5 reactive stream getters now declared on the interface.
+
+---
+
 ## [0.2.1] - 2025-09-15
 
 ### 🔧 Maintenance
