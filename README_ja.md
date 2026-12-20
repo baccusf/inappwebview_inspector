@@ -367,123 +367,75 @@ InAppWebViewInspector.initializeWithConfig(
 - **📋 リアルタイムログ**: タイムスタンプ付きの色分けされたコンソール出力
 - **🔄 リサイザブルインターフェース**: コンパクトモードと最大化モード間の切り替え
 
-## 🔄 マイグレーションガイド: v0.1.x → v0.2.0
+## 🔄 マイグレーションガイド: v0.4.0 へのアップグレード
 
-### ✨ v0.2.0の新機能
+### ✨ v0.4.0 の新機能
 
-**主要機能: ゼロセットアップ自動UI注入**
-- 手動ウィジェット配置が不要になりました
-- 自動コンテキスト発見とオーバーレイ注入
-- `toggle()`呼び出しだけで簡素化された統合
+- **ウィジェットラップ不要の Controller Extension & 静的 Tear-off**: `controller.registerInspector(id: 'main', url: url)` で1回登録するだけで、`InAppWebViewInspector.handleLoadStop`・`handleUpdateVisitedHistory`・`handleConsoleMessage` をそのまま渡せます。
+- **マルチ WebView 自動ルーティング**: Dart `Expando<String>` による弱参照でメモリリークなくコントローラー別の WebView ID を自動管理します。
 
-### 🚨 主要な変更点
+### ✨ v0.3.0 の新機能
 
-#### 1. **ウィジェット配置が不要になりました** *(簡素化 - 互換性維持)*
-**以前 (v0.1.x)**: 手動Stack配置が必要
-```dart
-// ❌ 古い方法 - まだ動作しますが不要
-Scaffold(
-  body: Stack(
-    children: [
-      YourContent(),
-      const InAppWebViewInspectorWidget(), // 手動配置
-    ],
-  ),
-)
-```
+- **Android Built-in Kotlin (AGP 9.0+)・最新 Flutter 対応**: 最小 SDK 要件を **Flutter `>=3.27.0` / Dart `^3.6.0`** に揃え、Flutter 3.47〜3.50+ での静的解析 0 警告に対応しました。
+- **重複オーバーレイ防止とライフサイクル強化**: 手動配置と自動注入の併用やタイマー競合による重複表示を防止しました。
+- **JavaScript 実行エンジンの改善**: Unicode スマートクォート正規化、日本語・韓国語・絵文字の UTF-8 Base64 デコード（`TextDecoder`）、複数ステートメント実行、循環参照の安全シリアライズに対応しました。
+- **リリースビルド安全性と Config 完全連携**: 未初期化時の静的メソッド呼び出しが安全に no-op となり、`enableAutoResultLogging`・`enableScriptHistory`・`maxScriptHistoryCount` が正しく反映されます。
+- **8言語ローカライズ完全対応とモジュール UI**: ハードコード文字列をすべて廃止し BCP-47 タグ（`ja-JP`、`ko-KR`、`zh-Hans-CN` 等）に対応、`InAppWebViewInspectorInterface` にリアクティブ Stream を公開しました。
 
-**以後 (v0.2.0)**: ゼロセットアップ自動注入 *(推奨)*
-```dart
-// ✅ 新しい方法 - UIがオーバーレイとして自動注入
-Scaffold(
-  body: YourContent(), // Stack不要！
-)
+### 📋 v0.2.x → v0.4.0 アップグレード手順
 
-// toggleを呼ぶだけでUIが自動的に表示
-InAppWebViewInspector.toggle();
-```
-
-#### 2. **NavigatorKey統合** *(新しい推奨事項)*
-最適なパフォーマンスのためにMaterialAppにNavigatorKeyを追加してください:
-
-```dart
-// ✅ v0.2.0推奨事項
-MaterialApp(
-  navigatorKey: InAppWebViewInspector.navigatorKey, // 新規追加
-  home: YourHomePage(),
-)
-```
-
-### 📋 マイグレーション手順
-
-#### ステップ1: 依存関係の更新
+#### ステップ1: 依存関係と SDK の確認
+プロジェクトが **Flutter `>=3.27.0` / Dart `>=3.6.0`** を満たしていることを確認してください：
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.4.0  # 更新
-  flutter_inappwebview: ^6.1.5
+  inappwebview_inspector: ^0.4.0
+  flutter_inappwebview: ^6.1.5 # AGP 9 / Built-in Kotlin 環境では ^6.2.0-beta.3+ 推奨
 ```
 
-#### ステップ2: NavigatorKeyの追加 (推奨)
+#### ステップ2: Controller Extension & 静的 Tear-off の導入 *(オプション)*
+```dart
+InAppWebView(
+  initialUrlRequest: URLRequest(url: WebUri(url)),
+  onWebViewCreated: (controller) {
+    webViewController = controller;
+    controller.registerInspector(id: 'main', url: url);
+  },
+  onLoadStop: InAppWebViewInspector.handleLoadStop,
+  onUpdateVisitedHistory: InAppWebViewInspector.handleUpdateVisitedHistory,
+  onConsoleMessage: InAppWebViewInspector.handleConsoleMessage,
+)
+
+// dispose() で解除:
+webViewController?.unregisterInspector();
+```
+
+#### ステップ3: カスタム `InAppWebViewInspectorInterface` 実装 *(該当する場合)*
+インターフェースを直接実装している場合、`config` getter と5種のリアクティブ Stream（`consoleLogsStream`、`activeWebViewIdStream`、`isInspectorVisibleStream`、`isInspectorEnabledStream`、`webViewsStream`）を実装してください。
+
+### 📦 v0.1.x からの移行（手動 Stack → 自動 UI 注入）
+
+`MaterialApp` に `navigatorKey: InAppWebViewInspector.navigatorKey` を追加すると、手動の `Stack` / `InAppWebViewInspectorWidget` 配置を削除できます（従来の手動配置も引き続きサポートされ、重複オーバーレイは自動的に抑制されます）：
+
 ```dart
 MaterialApp(
-  navigatorKey: InAppWebViewInspector.navigatorKey, // この行を追加
+  navigatorKey: InAppWebViewInspector.navigatorKey,
   home: YourHomePage(),
 )
 ```
 
-#### ステップ3: UIの簡素化 (オプション)
-手動Stack配置を削除できるようになりました:
-```dart
-// 以前: Stack必須
-Scaffold(
-  body: Stack(
-    children: [
-      YourContent(),
-      const InAppWebViewInspectorWidget(),
-    ],
-  ),
-)
+### 🔧 マイグレーション時のトラブルシューティング
 
-// 以後: シンプルなレイアウト - Inspectorが自動注入
-Scaffold(
-  body: YourContent(),
-)
-```
-
-#### ステップ4: 自動注入のテスト
-```dart
-// 以下を呼び出すとInspector UIが自動的に注入されます:
-InAppWebViewInspector.show();
-InAppWebViewInspector.toggle();
-```
-
-### ⚡ パフォーマンス向上
-
-- **高速コンテキスト発見**: NavigatorKeyが即座にコンテキストアクセスを提供
-- **ウィジェットツリーの削減**: 手動Stackウィジェットが不要
-- **ホットリロード対応**: Flutterのホットリロードとスムーズに動作する堅牢なオーバーレイシステム
-
-### 🔧 マイグレーション問題のトラブルシューティング
-
-1. **Inspectorが表示されない**: MaterialAppに`navigatorKey: InAppWebViewInspector.navigatorKey`を追加
-2. **"No Overlay widget found"**: 初期化後に`toggle()`を呼び出しているか確認
-3. **レイアウト問題**: 手動Stack配置を削除 - 自動注入が位置決めを処理
-
-### 🆕 v0.2.0の新機能
-
-- **自動UI注入**: ゼロセットアップオーバーレイシステム
-- **スマートコンテキスト発見**: 自動BuildContext発見
-- **NavigatorKey統合**: オプションのパフォーマンス最適化
-- **強化されたエラー復旧**: より良いフォールバックメカニズム
-- **ホットリロード互換性**: 改善された開発体験
+1. **Inspector が表示されない**: `MaterialApp` に `navigatorKey: InAppWebViewInspector.navigatorKey` を追加してください
+2. **"No Overlay widget found"**: 初期化後に `toggle()` を呼び出しているか確認してください
+3. **AGP 9 / Built-in Kotlin の ProGuard エラー**: `flutter_inappwebview: ^6.2.0-beta.3`（または最新の AGP 9 対応版）を使用してください
 
 ## ⚠️ 重要な実装注意事項
 
-### ウィジェット配置要件
+### ✨ ゼロセットアップ自動 UI 注入
 
-`InAppWebViewInspectorWidget`は、ランタイムエラーを防ぐために正しく配置する必要があります：
+✅ **推奨**: `MaterialApp` に `navigatorKey: InAppWebViewInspector.navigatorKey` を設定し、`InAppWebViewInspector.toggle()` で自動オーバーレイ表示。
 
-✅ **正しい**: ScaffoldボディStack内
+✅ **従来の手動配置（引き続きサポート）**: Scaffold ボディの Stack 内に配置（手動ウィジェットが存在する場合、自動オーバーレイは自動的に抑制されます）：
 ```dart
 Scaffold(
   body: Stack(

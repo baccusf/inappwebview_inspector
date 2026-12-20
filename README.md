@@ -530,115 +530,67 @@ The inspector comes with 15+ ready-to-use JavaScript snippets:
 - **📋 Real-time Logs**: Color-coded console output with timestamps
 - **🔄 Resizable Interface**: Toggle between compact and maximized modes
 
-## 🔄 Migration Guide: v0.1.x → v0.2.0
+## 🔄 Migration Guide: Upgrading to v0.4.0
 
-### ✨ What's New in v0.2.0
+### ✨ What's New in v0.4.0
 
-**Major Feature: Zero Setup Auto UI Injection**
-- No more manual widget placement required
-- Automatic context discovery and overlay injection
-- Simplified integration with just `toggle()` calls
+- **Zero-Wrapper Controller Extension & Static Tear-offs**: Register once with `controller.registerInspector(id: 'main', url: url)` and pass `InAppWebViewInspector.handleLoadStop`, `handleUpdateVisitedHistory`, and `handleConsoleMessage` directly—no wrapper widget and no repeated `webViewId` strings.
+- **Automatic Multi-WebView Routing**: Dart `Expando<String>` maps each controller to its registered ID with zero memory leaks.
 
-### 🚨 Breaking Changes
+### ✨ What's New in v0.3.0
 
-#### 1. **Widget Placement No Longer Required** *(Simplified - Not Breaking)*
-**Before (v0.1.x)**: Manual Stack placement required
-```dart
-// ❌ Old way - Still works but not needed
-Scaffold(
-  body: Stack(
-    children: [
-      YourContent(),
-      const InAppWebViewInspectorWidget(), // Manual placement
-    ],
-  ),
-)
-```
+- **Android Built-in Kotlin (AGP 9.0+) & Modern Flutter Support**: Minimum SDK aligned to **Flutter `>=3.27.0` / Dart `^3.6.0`**, with Flutter 3.47–3.50+ zero-warning static analysis.
+- **Duplicate Overlay Prevention & Hardened Lifecycle**: Prevents duplicate inspector views when manual widgets and auto-injection coexist or during concurrent context discovery.
+- **Upgraded JavaScript Execution Engine**: Fixed Unicode smart quote normalization, UTF-8 Base64 decoding (`TextDecoder`) for Korean/Japanese/emoji scripts, multi-statement JS execution, and circular object serialization.
+- **Release-Mode Safety & Full Config Wiring**: All static convenience methods safely no-op when uninitialized, and `enableAutoResultLogging`, `enableScriptHistory`, and `maxScriptHistoryCount` are fully enforced.
+- **Complete 8-Language Localization & Modular UI**: All hardcoded UI strings localized across all 8 languages with BCP-47 tag support (`ko-KR`, `zh-Hans-CN`, `pt-BR`), and reactive streams exposed on `InAppWebViewInspectorInterface`.
 
-**After (v0.2.0)**: Zero setup auto-injection *(Recommended)*
-```dart
-// ✅ New way - UI auto-injects as overlay
-Scaffold(
-  body: YourContent(), // No Stack needed!
-)
+### 📋 Upgrading from v0.2.x → v0.4.0
 
-// Just call toggle - UI appears automatically
-InAppWebViewInspector.toggle();
-```
-
-#### 2. **NavigatorKey Integration** *(New Recommendation)*
-For optimal performance, add NavigatorKey to your MaterialApp:
-
-```dart
-// ✅ Recommended for v0.2.0
-MaterialApp(
-  navigatorKey: InAppWebViewInspector.navigatorKey, // New
-  home: YourHomePage(),
-)
-```
-
-### 📋 Migration Steps
-
-#### Step 1: Update Dependencies
+#### Step 1: Update Dependency & SDK
+Ensure your project meets **Flutter `>=3.27.0` / Dart `>=3.6.0`**:
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.4.0  # Updated
-  flutter_inappwebview: ^6.1.5
+  inappwebview_inspector: ^0.4.0
+  flutter_inappwebview: ^6.1.5 # Use ^6.2.0-beta.3+ for AGP 9 / Built-in Kotlin
 ```
 
-#### Step 2: Add NavigatorKey (Recommended)
+#### Step 2: Adopt Zero-Wrapper Extension & Static Tear-offs *(Optional)*
+```dart
+InAppWebView(
+  initialUrlRequest: URLRequest(url: WebUri(url)),
+  onWebViewCreated: (controller) {
+    webViewController = controller;
+    controller.registerInspector(id: 'main', url: url);
+  },
+  onLoadStop: InAppWebViewInspector.handleLoadStop,
+  onUpdateVisitedHistory: InAppWebViewInspector.handleUpdateVisitedHistory,
+  onConsoleMessage: InAppWebViewInspector.handleConsoleMessage,
+)
+
+// In dispose():
+webViewController?.unregisterInspector();
+```
+
+#### Step 3: Custom `InAppWebViewInspectorInterface` Implementers *(Only if applicable)*
+If you implement `InAppWebViewInspectorInterface` directly, implement the `config` getter and the 5 reactive stream getters (`consoleLogsStream`, `activeWebViewIdStream`, `isInspectorVisibleStream`, `isInspectorEnabledStream`, `webViewsStream`).
+
+### 📦 Upgrading from v0.1.x (Legacy Manual Stack → Auto UI Injection)
+
+Add `navigatorKey: InAppWebViewInspector.navigatorKey` to `MaterialApp` and remove manual `Stack` / `InAppWebViewInspectorWidget` placement (manual placement remains supported and automatically suppresses duplicate overlay injection):
+
 ```dart
 MaterialApp(
-  navigatorKey: InAppWebViewInspector.navigatorKey, // Add this line
+  navigatorKey: InAppWebViewInspector.navigatorKey,
   home: YourHomePage(),
 )
 ```
-
-#### Step 3: Simplify UI (Optional)
-You can now remove manual Stack placement:
-```dart
-// Before: Required Stack
-Scaffold(
-  body: Stack(
-    children: [
-      YourContent(),
-      const InAppWebViewInspectorWidget(),
-    ],
-  ),
-)
-
-// After: Simple layout - Inspector auto-injects
-Scaffold(
-  body: YourContent(),
-)
-```
-
-#### Step 4: Test Auto-Injection
-```dart
-// Inspector UI will auto-inject when you call:
-InAppWebViewInspector.show();
-InAppWebViewInspector.toggle();
-```
-
-### ⚡ Performance Improvements
-
-- **Faster Context Discovery**: NavigatorKey provides instant context access
-- **Reduced Widget Tree**: No manual Stack widgets needed
-- **Hot Reload Friendly**: Robust overlay system works seamlessly with Flutter's hot reload
 
 ### 🔧 Troubleshooting Migration Issues
 
-1. **Inspector not appearing**: Add `navigatorKey: InAppWebViewInspector.navigatorKey` to MaterialApp
+1. **Inspector not appearing**: Add `navigatorKey: InAppWebViewInspector.navigatorKey` to `MaterialApp`
 2. **"No Overlay widget found"**: Ensure you're calling `toggle()` after initialization
-3. **Layout issues**: Remove manual Stack placement - auto-injection handles positioning
-
-### 🆕 New Features in v0.2.0
-
-- **Automatic UI Injection**: Zero setup overlay system
-- **Smart Context Discovery**: Automatic BuildContext discovery
-- **NavigatorKey Integration**: Optional performance optimization
-- **Enhanced Error Recovery**: Better fallback mechanisms
-- **Hot Reload Compatibility**: Improved development experience
+3. **AGP 9 / Built-in Kotlin ProGuard error**: Use `flutter_inappwebview: ^6.2.0-beta.3` (or latest AGP 9-compatible release)
 
 ## ⚠️ Important Implementation Notes
 

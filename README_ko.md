@@ -376,115 +376,67 @@ if (kDebugMode) {
 - **📋 실시간 로그**: 타임스탬프가 있는 색상 구분 콘솔 출력
 - **🔄 크기 조절 가능한 인터페이스**: 컴팩트 및 최대화 모드 간 전환
 
-## 🔄 마이그레이션 가이드: v0.1.x → v0.2.0
+## 🔄 마이그레이션 가이드: v0.4.0 업그레이드
 
-### ✨ v0.2.0의 새로운 기능
+### ✨ v0.4.0의 새로운 기능
 
-**주요 기능: 제로 셋업 자동 UI 주입**
-- 더 이상 수동 위젯 배치가 필요하지 않습니다
-- 자동 컨텍스트 발견 및 오버레이 주입
-- `toggle()` 호출만으로 간소화된 통합
+- **위젯 래핑 없는 Controller Extension & 정적 Tear-off**: `controller.registerInspector(id: 'main', url: url)`로 한 번만 등록하면 `InAppWebViewInspector.handleLoadStop`, `handleUpdateVisitedHistory`, `handleConsoleMessage`를 그대로 전달할 수 있습니다.
+- **멀티 WebView 자동 라우팅**: Dart `Expando<String>` 기반 약한 참조로 메모리 누수 없이 컨트롤러별 WebView ID를 자동 매핑합니다.
 
-### 🚨 주요 변경사항
+### ✨ v0.3.0의 새로운 기능
 
-#### 1. **위젯 배치 더 이상 필요하지 않음** *(간소화됨 - 호환성 유지)*
-**이전 (v0.1.x)**: 수동 Stack 배치 필요
-```dart
-// ❌ 기존 방식 - 여전히 작동하지만 필요하지 않음
-Scaffold(
-  body: Stack(
-    children: [
-      YourContent(),
-      const InAppWebViewInspectorWidget(), // 수동 배치
-    ],
-  ),
-)
-```
+- **Android Built-in Kotlin (AGP 9.0+) 및 최신 Flutter 지원**: 최소 요구 버전을 **Flutter `>=3.27.0` / Dart `^3.6.0`**으로 정렬하고 Flutter 3.47~3.50+ 정적 분석 0 경고를 확보했습니다.
+- **인스펙터 뷰 중복 노출 방지 및 생명주기 강화**: 수동 배치와 자동 Overlay 공존 또는 타이머 경합으로 뷰가 2개 뜨는 문제를 원천 차단했습니다.
+- **JavaScript 실행 엔진 개선**: 유니코드 스마트 따옴표 정규화, 한글/일본어/이모지 UTF-8 Base64 디코딩(`TextDecoder`), 멀티라인 문장 실행 및 순환 참조 안전 직렬화를 지원합니다.
+- **Release 빌드 안전성 및 Config 완전 연동**: 미초기화 상태에서 모든 정적 메서드가 안전하게 no-op 처리되며 `enableAutoResultLogging`, `enableScriptHistory`, `maxScriptHistoryCount`가 정상 동작합니다.
+- **8개 국어 로컬라이제이션 완성 및 모듈형 UI**: 하드코딩 문자열을 모두 제거하고 BCP-47 태그(`ko-KR`, `zh-Hans-CN`, `pt-BR`)를 지원하며, `InAppWebViewInspectorInterface`에 반응형 Stream을 노출했습니다.
 
-**이후 (v0.2.0)**: 제로 셋업 자동 주입 *(권장)*
-```dart
-// ✅ 새로운 방식 - UI가 오버레이로 자동 주입
-Scaffold(
-  body: YourContent(), // Stack 불필요!
-)
+### 📋 v0.2.x → v0.4.0 업그레이드 단계
 
-// toggle 호출만으로 UI가 자동으로 나타남
-InAppWebViewInspector.toggle();
-```
-
-#### 2. **NavigatorKey 통합** *(새로운 권장사항)*
-최적의 성능을 위해 MaterialApp에 NavigatorKey를 추가하세요:
-
-```dart
-// ✅ v0.2.0 권장사항
-MaterialApp(
-  navigatorKey: InAppWebViewInspector.navigatorKey, // 새로 추가
-  home: YourHomePage(),
-)
-```
-
-### 📋 마이그레이션 단계
-
-#### 1단계: 의존성 업데이트
+#### 1단계: 의존성 및 SDK 버전 확인
+프로젝트가 **Flutter `>=3.27.0` / Dart `>=3.6.0`** 환경인지 확인하세요:
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.4.0  # 업데이트됨
-  flutter_inappwebview: ^6.1.5
+  inappwebview_inspector: ^0.4.0
+  flutter_inappwebview: ^6.1.5 # AGP 9 / Built-in Kotlin 환경에서는 ^6.2.0-beta.3+ 권장
 ```
 
-#### 2단계: NavigatorKey 추가 (권장)
+#### 2단계: Controller Extension & 정적 Tear-off 적용 *(선택사항)*
+```dart
+InAppWebView(
+  initialUrlRequest: URLRequest(url: WebUri(url)),
+  onWebViewCreated: (controller) {
+    webViewController = controller;
+    controller.registerInspector(id: 'main', url: url);
+  },
+  onLoadStop: InAppWebViewInspector.handleLoadStop,
+  onUpdateVisitedHistory: InAppWebViewInspector.handleUpdateVisitedHistory,
+  onConsoleMessage: InAppWebViewInspector.handleConsoleMessage,
+)
+
+// dispose()에서 해제:
+webViewController?.unregisterInspector();
+```
+
+#### 3단계: 커스텀 `InAppWebViewInspectorInterface` 구현체 *(해당 시)*
+인터페이스를 직접 구현한 경우 `config` getter와 반응형 Stream 5종(`consoleLogsStream`, `activeWebViewIdStream`, `isInspectorVisibleStream`, `isInspectorEnabledStream`, `webViewsStream`)을 구현해야 합니다.
+
+### 📦 v0.1.x에서 업그레이드 (수동 Stack → 자동 UI 주입)
+
+`MaterialApp`에 `navigatorKey: InAppWebViewInspector.navigatorKey`를 추가하면 수동 `Stack` / `InAppWebViewInspectorWidget` 배치를 제거할 수 있습니다(기존 수동 배치도 계속 지원되며 중복 Overlay는 자동 방지됩니다):
+
 ```dart
 MaterialApp(
-  navigatorKey: InAppWebViewInspector.navigatorKey, // 이 줄 추가
+  navigatorKey: InAppWebViewInspector.navigatorKey,
   home: YourHomePage(),
 )
 ```
-
-#### 3단계: UI 간소화 (선택사항)
-이제 수동 Stack 배치를 제거할 수 있습니다:
-```dart
-// 이전: Stack 필요
-Scaffold(
-  body: Stack(
-    children: [
-      YourContent(),
-      const InAppWebViewInspectorWidget(),
-    ],
-  ),
-)
-
-// 이후: 간단한 레이아웃 - Inspector가 자동 주입
-Scaffold(
-  body: YourContent(),
-)
-```
-
-#### 4단계: 자동 주입 테스트
-```dart
-// 다음을 호출하면 Inspector UI가 자동으로 주입됩니다:
-InAppWebViewInspector.show();
-InAppWebViewInspector.toggle();
-```
-
-### ⚡ 성능 개선사항
-
-- **빠른 컨텍스트 발견**: NavigatorKey가 즉시 컨텍스트 액세스 제공
-- **위젯 트리 감소**: 수동 Stack 위젯 불필요
-- **핫 리로드 친화적**: Flutter의 핫 리로드와 원활하게 작동하는 견고한 오버레이 시스템
 
 ### 🔧 마이그레이션 문제 해결
 
-1. **Inspector가 나타나지 않음**: MaterialApp에 `navigatorKey: InAppWebViewInspector.navigatorKey` 추가
-2. **"No Overlay widget found"**: 초기화 후 `toggle()` 호출하는지 확인
-3. **레이아웃 문제**: 수동 Stack 배치 제거 - 자동 주입이 위치 처리
-
-### 🆕 v0.2.0의 새로운 기능
-
-- **자동 UI 주입**: 제로 셋업 오버레이 시스템
-- **스마트 컨텍스트 발견**: 자동 BuildContext 발견
-- **NavigatorKey 통합**: 선택적 성능 최적화
-- **향상된 오류 복구**: 더 나은 폴백 메커니즘
-- **핫 리로드 호환성**: 개선된 개발 경험
+1. **Inspector가 나타나지 않음**: `MaterialApp`에 `navigatorKey: InAppWebViewInspector.navigatorKey` 추가
+2. **"No Overlay widget found"**: 초기화 후 `toggle()` 호출 여부 확인
+3. **AGP 9 / Built-in Kotlin ProGuard 오류**: `flutter_inappwebview: ^6.2.0-beta.3`(또는 최신 AGP 9 호환 버전) 사용
 
 ## ⚠️ 중요한 구현 참고사항
 
