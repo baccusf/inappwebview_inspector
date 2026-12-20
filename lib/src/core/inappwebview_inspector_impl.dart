@@ -16,6 +16,7 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   String _activeWebViewId = '';
   bool _isInspectorVisible = false;
   bool _isInspectorEnabled = false;
+  bool _isDisposed = false;
 
   // Stream controllers for reactive updates
   final StreamController<List<InAppWebViewInspectorConsoleMessage>>
@@ -43,6 +44,12 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   Stream<Map<String, InAppWebViewInspectorInstance>> get webViewsStream =>
       _webViewsController.stream;
 
+  void _safeAdd<T>(StreamController<T> controller, T value) {
+    if (!_isDisposed && !controller.isClosed) {
+      controller.add(value);
+    }
+  }
+
   @override
   void registerWebView(
       String id, InAppWebViewController controller, String url) {
@@ -50,21 +57,21 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       id: id,
       controller: controller,
       url: url,
-      isVisible: true, // 자동으로 visible로 설정
+      isVisible: true, // Automatically mark as visible
     );
 
     if (_activeWebViewId.isEmpty) {
       _activeWebViewId = id;
-      _activeWebViewController.add(_activeWebViewId);
+      _safeAdd(_activeWebViewController, _activeWebViewId);
     }
 
-    // 자동으로 인스펙터 활성화
+    // Automatically enable inspector
     if (!_isInspectorEnabled) {
       _isInspectorEnabled = true;
-      _enabledController.add(_isInspectorEnabled);
+      _safeAdd(_enabledController, _isInspectorEnabled);
     }
 
-    _webViewsController.add(Map.unmodifiable(_webViews));
+    _safeAdd(_webViewsController, Map.unmodifiable(_webViews));
 
     if (_config.debugMode) {
       debugPrint('InAppWebViewInspector: Registered WebView $id');
@@ -77,10 +84,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
 
     if (_activeWebViewId == id) {
       _activeWebViewId = _webViews.keys.isNotEmpty ? _webViews.keys.first : '';
-      _activeWebViewController.add(_activeWebViewId);
+      _safeAdd(_activeWebViewController, _activeWebViewId);
     }
 
-    _webViewsController.add(Map.unmodifiable(_webViews));
+    _safeAdd(_webViewsController, Map.unmodifiable(_webViews));
 
     if (_config.debugMode) {
       debugPrint('InAppWebViewInspector: Unregistered WebView $id');
@@ -94,8 +101,8 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
         value.isVisible = key == id;
       });
       _activeWebViewId = id;
-      _activeWebViewController.add(_activeWebViewId);
-      _webViewsController.add(Map.unmodifiable(_webViews));
+      _safeAdd(_activeWebViewController, _activeWebViewId);
+      _safeAdd(_webViewsController, Map.unmodifiable(_webViews));
     }
   }
 
@@ -109,7 +116,7 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
         setActiveWebView(id);
       }
 
-      _webViewsController.add(Map.unmodifiable(_webViews));
+      _safeAdd(_webViewsController, Map.unmodifiable(_webViews));
     }
   }
 
@@ -118,7 +125,7 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
     final webView = _webViews[id];
     if (webView != null) {
       webView.url = url;
-      _webViewsController.add(Map.unmodifiable(_webViews));
+      _safeAdd(_webViewsController, Map.unmodifiable(_webViews));
     }
   }
 
@@ -154,13 +161,13 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       _consoleLogs.removeRange(_config.maxConsoleLogCount, _consoleLogs.length);
     }
 
-    _consoleLogsController.add(List.unmodifiable(_consoleLogs));
+    _safeAdd(_consoleLogsController, List.unmodifiable(_consoleLogs));
   }
 
   @override
   void clearConsoleLogs() {
     _consoleLogs.clear();
-    _consoleLogsController.add(List.unmodifiable(_consoleLogs));
+    _safeAdd(_consoleLogsController, List.unmodifiable(_consoleLogs));
   }
 
   @override
@@ -174,43 +181,19 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       String normalizedScript = script;
 
       if (_config.enableUnicodeQuoteNormalization) {
-        // Convert unicode quotes to regular quotes
-        normalizedScript = script
-            .replaceAll('"', '"') // left double quotation mark
-            .replaceAll('"', '"') // right double quotation mark
-            .replaceAll(''', "'")  // left single quotation mark
-            .replaceAll(''', "'"); // right single quotation mark
+        normalizedScript =
+            InAppWebViewInspectorScriptUtils.normalizeUnicodeQuotes(script);
       }
 
       // Use enhanced script wrapping for better DOM object handling
-      String wrappedScript;
+      final safeScript =
+          InAppWebViewInspectorScriptUtils.wrapScriptForSafeSerialization(
+              normalizedScript);
 
-      if (_config.enableBase64ScriptEncoding) {
-        // Use safe serialization wrapping, then encode as Base64
-        final safeScript =
-            InAppWebViewInspectorScriptUtils.wrapScriptForSafeSerialization(
-                normalizedScript);
-        final scriptBytes = utf8.encode(safeScript);
-        final base64Script = base64Encode(scriptBytes);
-
-        wrappedScript = '''
-          (function() {
-            try {
-              const decodedScript = atob("$base64Script");
-              const result = eval(decodedScript);
-              return result;
-            } catch (e) {
-              console.error('Script error:', e.message);
-              throw e;
-            }
-          })();
-        ''';
-      } else {
-        // Use safe serialization wrapping directly
-        wrappedScript =
-            InAppWebViewInspectorScriptUtils.wrapScriptForSafeSerialization(
-                normalizedScript);
-      }
+      final wrappedScript = _config.enableBase64ScriptEncoding
+          ? InAppWebViewInspectorScriptUtils.encodeScriptAsBase64Wrapper(
+              safeScript)
+          : safeScript;
 
       // Execute the script and capture the result
       final result = await activeWebView.controller
@@ -225,22 +208,32 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
             if (result.containsKey('type')) {
               switch (result['type']) {
                 case 'DOM_ELEMENT':
+                  final tagName = result['tagName']?.toString() ?? 'unknown';
+                  final id = result['id']?.toString() ?? '';
+                  final className = result['className']?.toString() ?? '';
+                  final textContent = result['textContent']?.toString() ?? '';
                   resultString =
-                      'DOM Element: <${result['tagName']}>${result['id'].isNotEmpty ? ' id="${result['id']}"' : ''}${result['className'].isNotEmpty ? ' class="${result['className']}"' : ''} textContent: "${result['textContent']}"';
+                      'DOM Element: <$tagName>${id.isNotEmpty ? ' id="$id"' : ''}${className.isNotEmpty ? ' class="$className"' : ''} textContent: "$textContent"';
                   break;
                 case 'NODE_COLLECTION':
                   final items = result['items'] as List? ?? [];
                   final itemStrings = items.map((item) {
-                    final tag = item['tagName'] ?? 'unknown';
-                    final id = item['id'] ?? '';
-                    final className = item['className'] ?? '';
-                    final textContent = item['textContent'] ?? '';
+                    final tag = item['tagName']?.toString() ?? 'unknown';
+                    final id = item['id']?.toString() ?? '';
+                    final className = item['className']?.toString() ?? '';
+                    final textContent = item['textContent']?.toString() ?? '';
 
                     String desc = '<$tag';
-                    if (id.isNotEmpty) desc += ' id="$id"';
-                    if (className.isNotEmpty) desc += ' class="$className"';
+                    if (id.isNotEmpty) {
+                      desc += ' id="$id"';
+                    }
+                    if (className.isNotEmpty) {
+                      desc += ' class="$className"';
+                    }
                     desc += '>';
-                    if (textContent.isNotEmpty) desc += ' "$textContent"';
+                    if (textContent.isNotEmpty) {
+                      desc += ' "$textContent"';
+                    }
 
                     return desc;
                   }).toList();
@@ -267,16 +260,22 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
                 result.first is Map &&
                 result.first.containsKey('tagName')) {
               final elementStrings = result.map((item) {
-                final tag = item['tagName'] ?? 'unknown';
-                final id = item['id'] ?? '';
-                final className = item['className'] ?? '';
-                final textContent = item['textContent'] ?? '';
+                final tag = item['tagName']?.toString() ?? 'unknown';
+                final id = item['id']?.toString() ?? '';
+                final className = item['className']?.toString() ?? '';
+                final textContent = item['textContent']?.toString() ?? '';
 
                 String desc = '<$tag';
-                if (id.isNotEmpty) desc += ' id="$id"';
-                if (className.isNotEmpty) desc += ' class="$className"';
+                if (id.isNotEmpty) {
+                  desc += ' id="$id"';
+                }
+                if (className.isNotEmpty) {
+                  desc += ' class="$className"';
+                }
                 desc += '>';
-                if (textContent.isNotEmpty) desc += ' "$textContent"';
+                if (textContent.isNotEmpty) {
+                  desc += ' "$textContent"';
+                }
 
                 return desc;
               }).toList();
@@ -366,9 +365,9 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   @override
   void showInspector() {
     _isInspectorVisible = true;
-    _visibilityController.add(_isInspectorVisible);
+    _safeAdd(_visibilityController, _isInspectorVisible);
 
-    // Auto-inject UI using overlay manager
+    // Auto-inject UI using overlay manager (skipped if manual widget is mounted)
     InAppWebViewInspectorOverlayManager.showInspector(
       inspector: this,
       config: _config,
@@ -378,7 +377,7 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   @override
   void hideInspector() {
     _isInspectorVisible = false;
-    _visibilityController.add(_isInspectorVisible);
+    _safeAdd(_visibilityController, _isInspectorVisible);
 
     // Hide overlay UI
     InAppWebViewInspectorOverlayManager.hideInspector();
@@ -387,15 +386,15 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   @override
   void enableInspector() {
     _isInspectorEnabled = true;
-    _enabledController.add(_isInspectorEnabled);
+    _safeAdd(_enabledController, _isInspectorEnabled);
   }
 
   @override
   void disableInspector() {
     _isInspectorEnabled = false;
     _isInspectorVisible = false;
-    _enabledController.add(_isInspectorEnabled);
-    _visibilityController.add(_isInspectorVisible);
+    _safeAdd(_enabledController, _isInspectorEnabled);
+    _safeAdd(_visibilityController, _isInspectorVisible);
 
     // Hide overlay UI when disabling
     InAppWebViewInspectorOverlayManager.hideInspector();
@@ -403,16 +402,20 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
 
   @override
   void toggleInspectorEnabled() {
-    _isInspectorEnabled = !_isInspectorEnabled;
-    if (!_isInspectorEnabled) {
-      _isInspectorVisible = false;
-      _visibilityController.add(_isInspectorVisible);
+    if (_isInspectorEnabled) {
+      disableInspector();
+    } else {
+      enableInspector();
     }
-    _enabledController.add(_isInspectorEnabled);
   }
 
   @override
   void dispose() {
+    if (_isDisposed) {
+      return;
+    }
+    _isDisposed = true;
+
     // Clean up overlay UI
     InAppWebViewInspectorOverlayManager.dispose();
 

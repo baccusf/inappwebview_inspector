@@ -1,6 +1,7 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'dart:async';
 import '../core/inappwebview_inspector_interface.dart';
 import '../core/inappwebview_inspector_factory.dart';
 import '../core/inappwebview_inspector_impl.dart';
@@ -9,26 +10,48 @@ import '../services/inappwebview_inspector_script_history.dart';
 import 'inappwebview_inspector_script_history_controller.dart';
 import 'inappwebview_inspector_focus_controller.dart';
 import 'inappwebview_inspector_header_widget.dart';
+import 'inappwebview_inspector_overlay_manager.dart';
 import '../utils/inappwebview_inspector_constants.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 
 // Size calculation helper extension
 extension InAppWebViewInspectorSizeModeExtension
     on InAppWebViewInspectorSizeMode {
-  /// Get the size for this mode
+  /// Get the size for this mode clamped safely to available screen bounds.
   Size getSize(Size? maximizedSize, double screenWidth) {
-    final width =
-        (screenWidth * InAppWebViewInspectorConstants.widgetScreenRatio).clamp(
-            InAppWebViewInspectorConstants.defaultWidgetWidth, double.infinity);
+    final maxAllowedWidth = screenWidth > 0
+        ? screenWidth
+        : InAppWebViewInspectorConstants.defaultWidgetWidth;
+    final minWidth = math.min(
+      InAppWebViewInspectorConstants.defaultWidgetWidth,
+      maxAllowedWidth,
+    );
+    final preferredWidth =
+        screenWidth * InAppWebViewInspectorConstants.widgetScreenRatio;
+    final width = preferredWidth.clamp(minWidth, maxAllowedWidth).toDouble();
+
+    final maxAllowedHeight = maximizedSize != null && maximizedSize.height > 0
+        ? maximizedSize.height
+        : InAppWebViewInspectorConstants.defaultWidgetHeight;
+    final mediumHeight = math.min(
+      InAppWebViewInspectorConstants.defaultWidgetHeight,
+      maxAllowedHeight,
+    );
 
     switch (this) {
       case InAppWebViewInspectorSizeMode.minimal:
-        return const Size(60, 40); // Fixed compact size for minimal mode
+        return Size(
+          math.min(60.0, maxAllowedWidth),
+          math.min(40.0, maxAllowedHeight),
+        );
       case InAppWebViewInspectorSizeMode.medium:
-        return Size(width, InAppWebViewInspectorConstants.defaultWidgetHeight);
+        return Size(width, mediumHeight);
       case InAppWebViewInspectorSizeMode.maximized:
-        return maximizedSize ??
-            Size(width, InAppWebViewInspectorConstants.defaultWidgetHeight);
+        return maximizedSize != null &&
+                maximizedSize.width > 0 &&
+                maximizedSize.height > 0
+            ? maximizedSize
+            : Size(width, mediumHeight);
     }
   }
 }
@@ -111,9 +134,16 @@ class _InAppWebViewInspectorWidgetState
   String _lastTextValue = '';
   bool _isDropdownOpen = false;
 
+  bool _isManualWidget = false;
+
   @override
   void initState() {
     super.initState();
+    _isManualWidget =
+        !InAppWebViewInspectorOverlayManager.isOverlayManagedKey(widget.key);
+    if (_isManualWidget) {
+      InAppWebViewInspectorOverlayManager.registerManualWidget();
+    }
     _initializeInspector();
     _subscribeToStreams();
     _initializeScriptHistory();
@@ -190,12 +220,10 @@ class _InAppWebViewInspectorWidgetState
       });
     }
 
-    setState(() {
-      _consoleLogs = _inspector.consoleLogs;
-      _activeWebViewId = _inspector.activeWebViewId;
-      _isInspectorVisible = _inspector.isInspectorVisible;
-      _webViews = _inspector.webViews;
-    });
+    _consoleLogs = _inspector.consoleLogs;
+    _activeWebViewId = _inspector.activeWebViewId;
+    _isInspectorVisible = _inspector.isInspectorVisible;
+    _webViews = _inspector.webViews;
   }
 
   void _initializeScriptHistory() {
@@ -516,6 +544,9 @@ class _InAppWebViewInspectorWidgetState
 
   @override
   void dispose() {
+    if (_isManualWidget) {
+      InAppWebViewInspectorOverlayManager.unregisterManualWidget();
+    }
     _scriptController.dispose();
     _consoleScrollController.dispose();
     _scriptFocusNode.dispose();
@@ -528,6 +559,15 @@ class _InAppWebViewInspectorWidgetState
     super.dispose();
   }
 
+  Offset _clampPosition(Offset position, Size widgetSize, Size bounds) {
+    final maxX = math.max(0.0, bounds.width - widgetSize.width);
+    final maxY = math.max(0.0, bounds.height - widgetSize.height);
+    return Offset(
+      position.dx.clamp(0.0, maxX).toDouble(),
+      position.dy.clamp(0.0, maxY).toDouble(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_isInspectorVisible) {
@@ -537,31 +577,49 @@ class _InAppWebViewInspectorWidgetState
     return SafeArea(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          _safeAreaSize = Size(constraints.maxWidth, constraints.maxHeight);
+          final safeAreaSize =
+              Size(constraints.maxWidth, constraints.maxHeight);
+          _safeAreaSize = safeAreaSize;
 
-          if (_sizeMode == InAppWebViewInspectorSizeMode.maximized) {
+          final targetSize =
+              _sizeMode.getSize(safeAreaSize, constraints.maxWidth);
+          final targetPosition =
+              _sizeMode == InAppWebViewInspectorSizeMode.maximized
+                  ? Offset.zero
+                  : _clampPosition(_position, targetSize, safeAreaSize);
+
+          if (_maximizedSize != safeAreaSize ||
+              _size != targetSize ||
+              _position != targetPosition) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              setState(() {
-                _maximizedSize =
-                    Size(constraints.maxWidth, constraints.maxHeight);
-                _size = _sizeMode.getSize(_maximizedSize, constraints.maxWidth);
-              });
+              if (!mounted) {
+                return;
+              }
+              if (_maximizedSize != safeAreaSize ||
+                  _size != targetSize ||
+                  _position != targetPosition) {
+                setState(() {
+                  _maximizedSize = safeAreaSize;
+                  _size = targetSize;
+                  _position = targetPosition;
+                });
+              }
             });
           }
 
           // Show minimal view when in minimal mode
           if (_sizeMode == InAppWebViewInspectorSizeMode.minimal) {
-            return _buildMinimalView(constraints);
+            return _buildMinimalView(constraints, targetSize, targetPosition);
           }
 
           return Stack(
             children: [
               Positioned(
-                left: _position.dx,
-                top: _position.dy,
+                left: targetPosition.dx,
+                top: targetPosition.dy,
                 child: SizedBox(
-                  width: _size.width,
-                  height: _size.height,
+                  width: targetSize.width,
+                  height: targetSize.height,
                   child: GestureDetector(
                     onPanStart: (details) {
                       setState(() {
@@ -575,12 +633,11 @@ class _InAppWebViewInspectorWidgetState
                     onPanUpdate: (details) {
                       if (_isDragging) {
                         setState(() {
-                          double newX = (_position.dx + details.delta.dx)
-                              .clamp(0.0, constraints.maxWidth - _size.width);
-                          double newY = (_position.dy + details.delta.dy)
-                              .clamp(0.0, constraints.maxHeight - _size.height);
-
-                          _position = Offset(newX, newY);
+                          _position = _clampPosition(
+                            _position + details.delta,
+                            targetSize,
+                            safeAreaSize,
+                          );
                         });
                       }
                     },
@@ -599,8 +656,8 @@ class _InAppWebViewInspectorWidgetState
                         elevation: 8,
                         borderRadius: BorderRadius.circular(8),
                         child: Container(
-                          width: _size.width,
-                          height: _size.height,
+                          width: targetSize.width,
+                          height: targetSize.height,
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.9),
                             borderRadius: BorderRadius.circular(8),
@@ -1111,10 +1168,7 @@ class _InAppWebViewInspectorWidgetState
       }
 
       if (mode != InAppWebViewInspectorSizeMode.maximized) {
-        _position = Offset(
-          _position.dx.clamp(0.0, _safeAreaSize.width - _size.width),
-          _position.dy.clamp(0.0, _safeAreaSize.height - _size.height),
-        );
+        _position = _clampPosition(_position, _size, _safeAreaSize);
       }
 
       // Close popups when switching to minimal mode
@@ -1135,15 +1189,20 @@ class _InAppWebViewInspectorWidgetState
     _setSizeMode(_previousSizeMode);
   }
 
-  Widget _buildMinimalView(BoxConstraints constraints) {
+  Widget _buildMinimalView(
+    BoxConstraints constraints,
+    Size targetSize,
+    Offset targetPosition,
+  ) {
+    final safeAreaSize = Size(constraints.maxWidth, constraints.maxHeight);
     return Stack(
       children: [
         Positioned(
-          left: _position.dx,
-          top: _position.dy,
+          left: targetPosition.dx,
+          top: targetPosition.dy,
           child: SizedBox(
-            width: _size.width,
-            height: _size.height,
+            width: targetSize.width,
+            height: targetSize.height,
             child: GestureDetector(
               onPanStart: (details) {
                 setState(() {
@@ -1153,12 +1212,11 @@ class _InAppWebViewInspectorWidgetState
               onPanUpdate: (details) {
                 if (_isDragging) {
                   setState(() {
-                    double newX = (_position.dx + details.delta.dx)
-                        .clamp(0.0, constraints.maxWidth - _size.width);
-                    double newY = (_position.dy + details.delta.dy)
-                        .clamp(0.0, constraints.maxHeight - _size.height);
-
-                    _position = Offset(newX, newY);
+                    _position = _clampPosition(
+                      _position + details.delta,
+                      targetSize,
+                      safeAreaSize,
+                    );
                   });
                 }
               },
@@ -1173,8 +1231,8 @@ class _InAppWebViewInspectorWidgetState
                   elevation: 8,
                   borderRadius: BorderRadius.circular(6),
                   child: Container(
-                    width: _size.width,
-                    height: _size.height,
+                    width: targetSize.width,
+                    height: targetSize.height,
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(6),
@@ -1235,21 +1293,31 @@ class _InAppWebViewInspectorWidgetState
     final position = _calculateHistoryPopupPosition();
     final safeAreaSize = _safeAreaSize;
 
-    // Calculate responsive size with bounds checking
+    // Calculate responsive size with safe bounds checking
+    final availableWidth = math.max(0.0, safeAreaSize.width - 40.0);
+    final minWidth = math.min(200.0, availableWidth);
     final maxWidth =
         (_size.width * InAppWebViewInspectorConstants.historyPopupWidthRatio)
-            .clamp(200.0, safeAreaSize.width - 40);
+            .clamp(minWidth, availableWidth)
+            .toDouble();
+
+    final availableHeight = math.max(0.0, safeAreaSize.height - 100.0);
+    final minHeight = math.min(120.0, availableHeight);
     final maxHeight = InAppWebViewInspectorConstants.historyPopupHeight
-        .clamp(120.0, safeAreaSize.height - 100);
+        .clamp(minHeight, availableHeight)
+        .toDouble();
     final size = Size(maxWidth, maxHeight);
 
     // Ensure popup stays within screen bounds with padding
-    final adjustedLeft = position.dx.clamp(20.0,
-        (safeAreaSize.width - size.width - 20.0).clamp(20.0, double.infinity));
-    final adjustedTop = position.dy.clamp(
-        20.0,
-        (safeAreaSize.height - size.height - 20.0)
-            .clamp(20.0, double.infinity));
+    final minLeft =
+        math.min(20.0, math.max(0.0, safeAreaSize.width - size.width));
+    final maxLeft = math.max(minLeft, safeAreaSize.width - size.width - 20.0);
+    final minTop =
+        math.min(20.0, math.max(0.0, safeAreaSize.height - size.height));
+    final maxTop = math.max(minTop, safeAreaSize.height - size.height - 20.0);
+
+    final adjustedLeft = position.dx.clamp(minLeft, maxLeft).toDouble();
+    final adjustedTop = position.dy.clamp(minTop, maxTop).toDouble();
 
     return Positioned(
       left: adjustedLeft,
@@ -1272,18 +1340,29 @@ class _InAppWebViewInspectorWidgetState
     final position = Offset(_position.dx + 8, selectorBottom);
     final safeAreaSize = _safeAreaSize;
 
-    // Calculate responsive size with bounds checking
-    final maxWidth = (_size.width - 16).clamp(200.0, safeAreaSize.width - 40);
-    final maxHeight = 200.0.clamp(120.0, safeAreaSize.height - 200);
+    // Calculate responsive size with safe bounds checking
+    final availableWidth = math.max(0.0, safeAreaSize.width - 40.0);
+    final minWidth = math.min(200.0, availableWidth);
+    final maxWidth = math
+        .max(0.0, _size.width - 16)
+        .clamp(minWidth, availableWidth)
+        .toDouble();
+
+    final availableHeight = math.max(0.0, safeAreaSize.height - 200.0);
+    final minHeight = math.min(120.0, availableHeight);
+    final maxHeight = 200.0.clamp(minHeight, availableHeight).toDouble();
     final size = Size(maxWidth, maxHeight);
 
     // Ensure dropdown stays within screen bounds with padding
-    final adjustedLeft = position.dx.clamp(20.0,
-        (safeAreaSize.width - size.width - 20.0).clamp(20.0, double.infinity));
-    final adjustedTop = position.dy.clamp(
-        20.0,
-        (safeAreaSize.height - size.height - 20.0)
-            .clamp(20.0, double.infinity));
+    final minLeft =
+        math.min(20.0, math.max(0.0, safeAreaSize.width - size.width));
+    final maxLeft = math.max(minLeft, safeAreaSize.width - size.width - 20.0);
+    final minTop =
+        math.min(20.0, math.max(0.0, safeAreaSize.height - size.height));
+    final maxTop = math.max(minTop, safeAreaSize.height - size.height - 20.0);
+
+    final adjustedLeft = position.dx.clamp(minLeft, maxLeft).toDouble();
+    final adjustedTop = position.dy.clamp(minTop, maxTop).toDouble();
 
     return Positioned(
       left: adjustedLeft,
