@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-20
+
+### ✨ New Features
+
+- **Zero-Wrapper `InAppWebViewController` Extension & Static Tear-offs (#14)**:
+  - Added weak-reference (`Expando<String>`) controller-to-WebView-ID tracking on `InAppWebViewInspector` so developers can integrate WebViews without wrapping `InAppWebView` or repeating `webViewId` strings across callbacks.
+  - Added reusable static tear-off handlers that automatically route events across single or multiple WebViews:
+    - `InAppWebViewInspector.handleLoadStop`
+    - `InAppWebViewInspector.handleUpdateVisitedHistory` (SPA navigation support)
+    - `InAppWebViewInspector.handleConsoleMessage`
+  - Added `InAppWebViewControllerInspectorExtension` with:
+    - `controller.registerInspector({String? id, String url = ''})` (auto-generates `webview_1`, `webview_2`, ... when `id` is omitted)
+    - `controller.updateInspectorUrl(Object? url)`
+    - `controller.logInspectorConsole(ConsoleMessage)`
+    - `controller.setInspectorVisibility(bool)`
+    - `controller.unregisterInspector()`
+    - `controller.inspectorWebViewId`
+  - Updated `example/lib/main.dart`, `README.md`, `README_ko.md`, and `README_ja.md` with zero-wrapper integration examples and expanded unit tests to 43 tests.
+
+---
+
 ## [0.3.0] - 2026-12-20
 
 ### ✨ Major Improvements & Features

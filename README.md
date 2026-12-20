@@ -70,7 +70,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.3.0
+  inappwebview_inspector: ^0.4.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -582,7 +582,7 @@ MaterialApp(
 #### Step 1: Update Dependencies
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.3.0  # Updated
+  inappwebview_inspector: ^0.4.0  # Updated
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -699,7 +699,7 @@ Scaffold(
 If your app uses flutter_inappwebview from git source:
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.3.0
+  inappwebview_inspector: ^0.4.0
   flutter_inappwebview:
     git:
       url: https://github.com/pichillilorenzo/flutter_inappwebview.git
