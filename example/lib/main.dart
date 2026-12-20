@@ -46,6 +46,7 @@ class WebViewExample extends StatefulWidget {
 class _WebViewExampleState extends State<WebViewExample> {
   InAppWebViewController? _webViewController;
   String _currentUrl = 'https://flutter.dev';
+  bool _useLightTheme = false;
 
   // WebView identifier used throughout the class
   final String _webViewId = 'primary_webview';
@@ -75,9 +76,19 @@ class _WebViewExampleState extends State<WebViewExample> {
         ),
         actions: [
           IconButton(
+            icon: Icon(_useLightTheme ? Icons.dark_mode : Icons.light_mode),
+            onPressed: _toggleInspectorTheme,
+            tooltip: 'Switch Inspector Theme (Dark / Light)',
+          ),
+          IconButton(
+            icon: const Icon(Icons.view_agenda_outlined),
+            onPressed: _openEmbeddedPanelSheet,
+            tooltip: 'Open Embedded Inspector Panel (BottomSheet)',
+          ),
+          IconButton(
             icon: const Icon(Icons.bug_report),
             onPressed: InAppWebViewInspector.toggle,
-            tooltip: 'Toggle Inspector\n(Zero Setup - UI Auto-Injected!)',
+            tooltip: 'Toggle Floating Inspector Overlay',
           ),
           IconButton(
             icon: const Icon(Icons.info_outline),
@@ -261,8 +272,74 @@ class _WebViewExampleState extends State<WebViewExample> {
     InAppWebViewInspector.instance.executeScript(testScripts[randomIndex]);
   }
 
+  void _toggleInspectorTheme() {
+    setState(() {
+      _useLightTheme = !_useLightTheme;
+    });
+    final wasVisible = InAppWebViewInspector.isVisible;
+    final existingLogs = InAppWebViewInspector.isInitialized
+        ? InAppWebViewInspector.instance.consoleLogs
+        : const <InAppWebViewInspectorConsoleMessage>[];
+
+    InAppWebViewInspector.initializeDevelopment(
+      enableScriptHistory: true,
+      maxScriptHistoryCount: 25,
+      localizations: InAppWebViewInspectorLocalizations.english,
+      theme: _useLightTheme
+          ? InAppWebViewInspectorTheme.light
+          : InAppWebViewInspectorTheme.dark,
+    );
+    if (_webViewController != null) {
+      _webViewController!.registerInspector(
+        id: _webViewId,
+        url: _currentUrl,
+      );
+    }
+    for (final log in existingLogs.reversed) {
+      InAppWebViewInspector.instance.addCustomConsoleLog(log);
+    }
+    if (wasVisible) {
+      InAppWebViewInspector.show();
+    }
+  }
+
+  void _openEmbeddedPanelSheet() {
+    final theme = _useLightTheme
+        ? InAppWebViewInspectorTheme.light
+        : InAppWebViewInspectorTheme.dark;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: theme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) => SizedBox(
+        height: MediaQuery.of(context).size.height * 0.65,
+        child: Column(
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Expanded(
+              child: InAppWebViewInspectorPanel(theme: theme),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _addTestLogs() {
-    // Add some test console messages
+    // Add sample logs including structured JSON to showcase JSON Tree Viewer
     final testMessages = [
       InAppWebViewInspectorConsoleMessage(
         webViewId: _webViewId,
@@ -271,6 +348,15 @@ class _WebViewExampleState extends State<WebViewExample> {
         source: 'Flutter',
         line: 1,
         timestamp: DateTime.now(),
+      ),
+      InAppWebViewInspectorConsoleMessage(
+        webViewId: _webViewId,
+        level: ConsoleMessageLevel.LOG,
+        message:
+            '>> {"user":{"id":42,"name":"Ada","roles":["admin","dev"]},"active":true,"latencyMs":128}',
+        source: null,
+        line: null,
+        timestamp: DateTime.now().subtract(const Duration(milliseconds: 500)),
       ),
       InAppWebViewInspectorConsoleMessage(
         webViewId: _webViewId,

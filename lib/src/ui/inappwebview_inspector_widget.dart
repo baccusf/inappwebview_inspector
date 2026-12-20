@@ -5,19 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../core/inappwebview_inspector_factory.dart';
 import '../core/inappwebview_inspector_interface.dart';
-import '../services/inappwebview_inspector_script_history.dart';
-import '../services/inappwebview_inspector_script_history_manager.dart';
 import '../utils/inappwebview_inspector_constants.dart';
-import '../utils/inappwebview_inspector_localizations.dart';
-import 'inappwebview_inspector_console_input.dart';
-import 'inappwebview_inspector_console_output.dart';
-import 'inappwebview_inspector_focus_controller.dart';
 import 'inappwebview_inspector_header_widget.dart';
-import 'inappwebview_inspector_history_popup.dart';
 import 'inappwebview_inspector_minimal_view.dart';
 import 'inappwebview_inspector_overlay_manager.dart';
-import 'inappwebview_inspector_script_history_controller.dart';
-import 'inappwebview_inspector_webview_selector.dart';
+import 'inappwebview_inspector_panel.dart';
+import 'inappwebview_inspector_theme.dart';
 
 /// Size calculation helper extension for inspector size modes.
 extension InAppWebViewInspectorSizeModeExtension
@@ -46,8 +39,8 @@ extension InAppWebViewInspectorSizeModeExtension
     switch (this) {
       case InAppWebViewInspectorSizeMode.minimal:
         return Size(
-          math.min(60.0, maxAllowedWidth),
-          math.min(40.0, maxAllowedHeight),
+          math.min(72.0, maxAllowedWidth),
+          math.min(36.0, maxAllowedHeight),
         );
       case InAppWebViewInspectorSizeMode.medium:
         return Size(width, mediumHeight);
@@ -61,15 +54,18 @@ extension InAppWebViewInspectorSizeModeExtension
   }
 }
 
-/// Draggable, resizable WebView inspector UI widget.
+/// Draggable, resizable floating WebView inspector overlay widget wrapping
+/// [InAppWebViewInspectorPanel].
 class InAppWebViewInspectorWidget extends StatefulWidget {
   final InAppWebViewInspectorInterface? inspector;
   final InAppWebViewInspectorConfig? config;
+  final InAppWebViewInspectorTheme? theme;
 
   const InAppWebViewInspectorWidget({
     super.key,
     this.inspector,
     this.config,
+    this.theme,
   });
 
   @override
@@ -82,21 +78,9 @@ class _InAppWebViewInspectorWidgetState
   late InAppWebViewInspectorInterface _inspector;
   late InAppWebViewInspectorConfig _config;
 
-  final TextEditingController _scriptController = TextEditingController();
-  final ScrollController _consoleScrollController = ScrollController();
-  final FocusNode _scriptFocusNode = FocusNode();
-  final GlobalKey _inputFieldKey = GlobalKey();
+  final GlobalKey<InAppWebViewInspectorPanelState> _panelKey =
+      GlobalKey<InAppWebViewInspectorPanelState>();
 
-  /// Current localizations resolved from configuration.
-  InAppWebViewInspectorLocalizations get _localizations =>
-      _config.localizations;
-
-  // Script history & focus controllers
-  InAppWebViewInspectorScriptHistoryManager? _historyManager;
-  InAppWebViewInspectorScriptHistoryController? _historyController;
-  InAppWebViewInspectorFocusController? _focusController;
-
-  // Layout state
   Offset _position = const Offset(
     InAppWebViewInspectorConstants.defaultPositionX,
     InAppWebViewInspectorConstants.defaultPositionY,
@@ -112,30 +96,19 @@ class _InAppWebViewInspectorWidgetState
       InAppWebViewInspectorSizeMode.medium;
   Size _maximizedSize = Size.zero;
   Size _safeAreaSize = Size.zero;
-  double _inputFieldHeight =
-      InAppWebViewInspectorConstants.defaultInputFieldHeight;
 
-  // Stream subscriptions
   StreamSubscription<List<InAppWebViewInspectorConsoleMessage>>?
       _consoleLogsSubscription;
-  StreamSubscription<String>? _activeWebViewSubscription;
   StreamSubscription<bool>? _visibilitySubscription;
   StreamSubscription<Map<String, InAppWebViewInspectorInstance>>?
       _webViewsSubscription;
 
-  // Reactive inspector state
-  List<InAppWebViewInspectorConsoleMessage> _consoleLogs = [];
-  bool _hasConsoleErrors = false;
-  String _activeWebViewId = '';
   bool _isInspectorVisible = false;
-  Map<String, InAppWebViewInspectorInstance> _webViews = {};
-
-  // Popup state
-  List<InAppWebViewInspectorScriptHistory> _scriptHistory = [];
-  bool _isHistoryPopupOpen = false;
-  String _lastTextValue = '';
-  bool _isDropdownOpen = false;
+  int _errorCount = 0;
+  bool _hasActiveWebViews = false;
   bool _isManualWidget = false;
+
+  InAppWebViewInspectorTheme get _theme => widget.theme ?? _config.theme;
 
   @override
   void initState() {
@@ -147,9 +120,6 @@ class _InAppWebViewInspectorWidgetState
     }
     _initializeInspector();
     _subscribeToStreams();
-    _initializeScriptHistory();
-    _setupFocusListener();
-    _setupTextChangeListener();
   }
 
   @override
@@ -188,15 +158,9 @@ class _InAppWebViewInspectorWidgetState
     _consoleLogsSubscription = _inspector.consoleLogsStream.listen((logs) {
       if (mounted) {
         setState(() {
-          _updateConsoleLogs(logs);
-        });
-      }
-    });
-
-    _activeWebViewSubscription = _inspector.activeWebViewIdStream.listen((id) {
-      if (mounted) {
-        setState(() {
-          _activeWebViewId = id;
+          _errorCount = logs
+              .where((log) => log.level == ConsoleMessageLevel.ERROR)
+              .length;
         });
       }
     });
@@ -213,193 +177,16 @@ class _InAppWebViewInspectorWidgetState
     _webViewsSubscription = _inspector.webViewsStream.listen((webViews) {
       if (mounted) {
         setState(() {
-          _webViews = webViews;
+          _hasActiveWebViews = webViews.isNotEmpty;
         });
       }
     });
 
-    _updateConsoleLogs(_inspector.consoleLogs);
-    _activeWebViewId = _inspector.activeWebViewId;
     _isInspectorVisible = _inspector.isInspectorVisible;
-    _webViews = _inspector.webViews;
-  }
-
-  void _updateConsoleLogs(List<InAppWebViewInspectorConsoleMessage> logs) {
-    _consoleLogs = logs;
-    _hasConsoleErrors =
-        logs.any((log) => log.level == ConsoleMessageLevel.ERROR);
-  }
-
-  void _initializeScriptHistory() {
-    if (!_config.enableScriptHistory) {
-      return;
-    }
-
-    try {
-      _historyManager = InAppWebViewInspectorScriptHistoryManager(
-        maxHistoryCount: _config.maxScriptHistoryCount,
-      );
-      final historyManager = _historyManager;
-      if (mounted && historyManager != null) {
-        _historyController =
-            InAppWebViewInspectorScriptHistoryController(historyManager);
-        _scriptHistory = _historyController?.history ?? [];
-        _historyController?.addListener(() {
-          if (mounted) {
-            setState(() {
-              _scriptHistory = _historyController?.history ?? _scriptHistory;
-            });
-          }
-        });
-      }
-    } catch (_) {
-      // Ignore script history initialization failure
-    }
-  }
-
-  void _setupFocusListener() {
-    _focusController = InAppWebViewInspectorFocusController(
-      focusNode: _scriptFocusNode,
-      onFocusGained: () {
-        _focusController?.setManuallyClosedByX(false);
-        _updateInputFieldHeight();
-        _showHistoryPopup();
-      },
-      onFocusLost: () {
-        _closeHistoryPopup();
-      },
-    );
-    _focusController?.initialize();
-  }
-
-  void _setupTextChangeListener() {
-    _scriptController.addListener(() {
-      _focusController?.handleTextChanged(_scriptController.text);
-    });
-  }
-
-  void _handleTextChange() {
-    final currentText = _scriptController.text;
-    if (currentText != _lastTextValue) {
-      _lastTextValue = currentText;
-      if (_config.enableScriptHistory &&
-          _scriptFocusNode.hasFocus &&
-          !_isHistoryPopupOpen) {
-        _focusController?.setManuallyClosedByX(false);
-        _showHistoryPopup();
-      }
-    }
-  }
-
-  void _updateInputFieldHeight() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-      final renderBox =
-          _inputFieldKey.currentContext?.findRenderObject() as RenderBox?;
-      if (renderBox == null) {
-        return;
-      }
-
-      final newHeight = renderBox.size.height;
-      if (newHeight != _inputFieldHeight) {
-        setState(() {
-          _inputFieldHeight = newHeight;
-        });
-      }
-    });
-  }
-
-  void _closeHistoryPopup() {
-    if (!_isHistoryPopupOpen) {
-      return;
-    }
-    setState(() {
-      _isHistoryPopupOpen = false;
-    });
-  }
-
-  void _closeHistoryPopupByX() {
-    _focusController?.setManuallyClosedByX(true);
-    _closeHistoryPopup();
-  }
-
-  void _showHistoryPopup() {
-    if (!_config.enableScriptHistory ||
-        _isHistoryPopupOpen ||
-        (_focusController?.isManuallyClosedByX ?? false)) {
-      return;
-    }
-
-    final history = _historyController?.history ?? _scriptHistory;
-    setState(() {
-      _isDropdownOpen = false;
-      _isHistoryPopupOpen = true;
-      _scriptHistory = history;
-    });
-  }
-
-  void _toggleCustomDropdown() {
-    if (_isDropdownOpen) {
-      _closeCustomDropdown();
-    } else if (_webViews.isNotEmpty) {
-      setState(() {
-        _isHistoryPopupOpen = false;
-        _isDropdownOpen = true;
-      });
-    }
-  }
-
-  void _closeCustomDropdown() {
-    if (!_isDropdownOpen) {
-      return;
-    }
-    setState(() {
-      _isDropdownOpen = false;
-    });
-  }
-
-  void _selectHistoryItem(InAppWebViewInspectorScriptHistory historyItem) {
-    _scriptController.text = historyItem.script;
-    _scriptController.selection = TextSelection.fromPosition(
-      TextPosition(offset: historyItem.script.length),
-    );
-    _historyController?.addScript(historyItem.script);
-  }
-
-  void _executeScript(String script) {
-    final trimmedScript = script.trim();
-    if (trimmedScript.isEmpty) {
-      return;
-    }
-
-    if (_config.enableScriptHistory) {
-      _historyController?.addScript(trimmedScript);
-    }
-
-    // Record input log before executing so input always precedes output/error
-    _inspector.addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
-      webViewId: _activeWebViewId,
-      level: ConsoleMessageLevel.LOG,
-      message: '> $script',
-      source: null,
-      line: null,
-      timestamp: DateTime.now(),
-    ));
-
-    _inspector.executeScript(script);
-    _scriptController.clear();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_consoleScrollController.hasClients) {
-        _consoleScrollController.animateTo(
-          0,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+    _errorCount = _inspector.consoleLogs
+        .where((log) => log.level == ConsoleMessageLevel.ERROR)
+        .length;
+    _hasActiveWebViews = _inspector.webViews.isNotEmpty;
   }
 
   void _setSizeMode(InAppWebViewInspectorSizeMode mode) {
@@ -418,9 +205,7 @@ class _InAppWebViewInspectorWidgetState
       }
 
       if (mode == InAppWebViewInspectorSizeMode.minimal) {
-        _isHistoryPopupOpen = false;
-        _isDropdownOpen = false;
-        _scriptFocusNode.unfocus();
+        _panelKey.currentState?.dismissPopups();
         FocusScope.of(context).unfocus();
       }
     });
@@ -435,44 +220,14 @@ class _InAppWebViewInspectorWidgetState
     );
   }
 
-  Offset _calculateHistoryPopupPosition() {
-    final popupWidth =
-        _size.width * InAppWebViewInspectorConstants.historyPopupWidthRatio;
-    final popupLeft = _position.dx +
-        (_size.width - popupWidth) /
-            InAppWebViewInspectorConstants.centerDivider;
-
-    final inputViewHeight = _inputFieldHeight.clamp(
-      InAppWebViewInspectorConstants.defaultInputFieldHeight,
-      InAppWebViewInspectorConstants.maxInputFieldHeight,
-    );
-    final inputViewBottom = _position.dy +
-        InAppWebViewInspectorConstants.headerHeight +
-        InAppWebViewInspectorConstants.webViewSelectorHeight +
-        16.0 +
-        inputViewHeight +
-        InAppWebViewInspectorConstants.defaultPadding;
-
-    final popupTop =
-        inputViewBottom + InAppWebViewInspectorConstants.historyPopupSpacing;
-
-    return Offset(popupLeft, popupTop);
-  }
-
   @override
   void dispose() {
     if (_isManualWidget) {
       InAppWebViewInspectorOverlayManager.unregisterManualWidget();
     }
-    _scriptController.dispose();
-    _consoleScrollController.dispose();
-    _scriptFocusNode.dispose();
     _consoleLogsSubscription?.cancel();
-    _activeWebViewSubscription?.cancel();
     _visibilitySubscription?.cancel();
     _webViewsSubscription?.cancel();
-    _focusController?.dispose();
-    _historyController?.dispose();
     super.dispose();
   }
 
@@ -481,6 +236,8 @@ class _InAppWebViewInspectorWidgetState
     if (!_isInspectorVisible) {
       return const SizedBox.shrink();
     }
+
+    final theme = _theme;
 
     return SafeArea(
       child: LayoutBuilder(
@@ -519,8 +276,10 @@ class _InAppWebViewInspectorWidgetState
             return InAppWebViewInspectorMinimalView(
               position: targetPosition,
               size: targetSize,
-              hasActiveWebViews: _webViews.isNotEmpty,
-              hasConsoleErrors: _hasConsoleErrors,
+              hasActiveWebViews: _hasActiveWebViews,
+              hasConsoleErrors: _errorCount > 0,
+              errorCount: _errorCount,
+              theme: theme,
               onPanStart: (_) {
                 setState(() {
                   _isDragging = true;
@@ -559,10 +318,8 @@ class _InAppWebViewInspectorWidgetState
                       setState(() {
                         _isDragging = true;
                       });
-                      _scriptFocusNode.unfocus();
+                      _panelKey.currentState?.dismissPopups();
                       FocusScope.of(context).unfocus();
-                      _closeCustomDropdown();
-                      _closeHistoryPopup();
                     },
                     onPanUpdate: (details) {
                       if (_isDragging) {
@@ -583,75 +340,63 @@ class _InAppWebViewInspectorWidgetState
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
-                        _scriptFocusNode.unfocus();
                         FocusScope.of(context).unfocus();
                       },
-                      child: Material(
-                        elevation:
-                            InAppWebViewInspectorConstants.defaultElevation,
-                        borderRadius: BorderRadius.circular(
-                          InAppWebViewInspectorConstants.defaultBorderRadius,
+                      child: Container(
+                        width: targetSize.width,
+                        height: targetSize.height,
+                        decoration: BoxDecoration(
+                          color: theme.surface.withValues(alpha: theme.opacity),
+                          borderRadius:
+                              BorderRadius.circular(theme.borderRadius),
+                          border: Border.all(color: theme.border, width: 1),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.32),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
+                            ),
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.14),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
-                        child: Container(
-                          width: targetSize.width,
-                          height: targetSize.height,
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(
-                              alpha: InAppWebViewInspectorConstants
-                                  .backgroundAlpha,
+                        child: ClipRRect(
+                          borderRadius:
+                              BorderRadius.circular(theme.borderRadius - 1),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: Column(
+                              children: [
+                                InAppWebViewInspectorHeaderWidget(
+                                  currentSizeMode: _sizeMode,
+                                  localizations: _config.localizations,
+                                  theme: theme,
+                                  onMinimize: () => _setSizeMode(
+                                    InAppWebViewInspectorSizeMode.minimal,
+                                  ),
+                                  onMedium: () => _setSizeMode(
+                                    InAppWebViewInspectorSizeMode.medium,
+                                  ),
+                                  onMaximize: () => _setSizeMode(
+                                    InAppWebViewInspectorSizeMode.maximized,
+                                  ),
+                                  onClose: _inspector.hideInspector,
+                                ),
+                                Expanded(
+                                  child: InAppWebViewInspectorPanel(
+                                    key: _panelKey,
+                                    inspector: _inspector,
+                                    config: _config,
+                                    theme: theme,
+                                    isDragging: _isDragging,
+                                    showSurfaceBackground: false,
+                                  ),
+                                ),
+                              ],
                             ),
-                            borderRadius: BorderRadius.circular(
-                              InAppWebViewInspectorConstants
-                                  .defaultBorderRadius,
-                            ),
-                            border: Border.all(color: Colors.grey.shade600),
-                          ),
-                          child: Column(
-                            children: [
-                              InAppWebViewInspectorHeaderWidget(
-                                currentSizeMode: _sizeMode,
-                                localizations: _localizations,
-                                onMinimize: () => _setSizeMode(
-                                  InAppWebViewInspectorSizeMode.minimal,
-                                ),
-                                onMedium: () => _setSizeMode(
-                                  InAppWebViewInspectorSizeMode.medium,
-                                ),
-                                onMaximize: () => _setSizeMode(
-                                  InAppWebViewInspectorSizeMode.maximized,
-                                ),
-                                onClose: _inspector.hideInspector,
-                              ),
-                              InAppWebViewInspectorWebViewSelector(
-                                activeWebViewId: _activeWebViewId,
-                                webViews: _webViews,
-                                isDropdownOpen: _isDropdownOpen,
-                                isDragging: _isDragging,
-                                onToggleDropdown: _toggleCustomDropdown,
-                                localizations: _localizations,
-                              ),
-                              InAppWebViewInspectorConsoleInput(
-                                controller: _scriptController,
-                                focusNode: _scriptFocusNode,
-                                inputFieldKey: _inputFieldKey,
-                                localizations: _localizations,
-                                onChanged: (_) {
-                                  _updateInputFieldHeight();
-                                  _handleTextChange();
-                                },
-                                onExecute: () {
-                                  _scriptFocusNode.unfocus();
-                                  FocusScope.of(context).unfocus();
-                                  _executeScript(_scriptController.text);
-                                },
-                              ),
-                              InAppWebViewInspectorConsoleOutput(
-                                consoleLogs: _consoleLogs,
-                                scrollController: _consoleScrollController,
-                                onClear: _inspector.clearConsoleLogs,
-                                localizations: _localizations,
-                              ),
-                            ],
                           ),
                         ),
                       ),
@@ -659,121 +404,9 @@ class _InAppWebViewInspectorWidgetState
                   ),
                 ),
               ),
-              if (_isHistoryPopupOpen) _buildHistoryPopupPositioned(),
-              if (_isDropdownOpen) _buildDropdownPositioned(),
             ],
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildHistoryPopupPositioned() {
-    final position = _calculateHistoryPopupPosition();
-    final safeAreaSize = _safeAreaSize;
-
-    final availableWidth = math.max(0.0, safeAreaSize.width - 40.0);
-    final minWidth = math.min(200.0, availableWidth);
-    final maxWidth =
-        (_size.width * InAppWebViewInspectorConstants.historyPopupWidthRatio)
-            .clamp(minWidth, availableWidth)
-            .toDouble();
-
-    final availableHeight = math.max(0.0, safeAreaSize.height - 100.0);
-    final minHeight = math.min(120.0, availableHeight);
-    final maxHeight = InAppWebViewInspectorConstants.historyPopupHeight
-        .clamp(minHeight, availableHeight)
-        .toDouble();
-    final size = Size(maxWidth, maxHeight);
-
-    final minLeft =
-        math.min(20.0, math.max(0.0, safeAreaSize.width - size.width));
-    final maxLeft = math.max(minLeft, safeAreaSize.width - size.width - 20.0);
-    final minTop =
-        math.min(20.0, math.max(0.0, safeAreaSize.height - size.height));
-    final maxTop = math.max(minTop, safeAreaSize.height - size.height - 20.0);
-
-    final adjustedLeft = position.dx.clamp(minLeft, maxLeft).toDouble();
-    final adjustedTop = position.dy.clamp(minTop, maxTop).toDouble();
-
-    return Positioned(
-      left: adjustedLeft,
-      top: adjustedTop,
-      width: size.width,
-      height: size.height,
-      child: Material(
-        elevation: InAppWebViewInspectorConstants.defaultElevation,
-        borderRadius: BorderRadius.circular(
-          InAppWebViewInspectorConstants.defaultBorderRadius,
-        ),
-        color: Colors.grey.shade700,
-        child: InAppWebViewInspectorHistoryPopup(
-          history: _historyController?.history ?? _scriptHistory,
-          onSelectItem: _selectHistoryItem,
-          onClose: _closeHistoryPopupByX,
-          localizations: _localizations,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDropdownPositioned() {
-    final selectorBottom = _position.dy +
-        InAppWebViewInspectorConstants.headerHeight +
-        InAppWebViewInspectorConstants.webViewSelectorHeight;
-    final position = Offset(
-      _position.dx + InAppWebViewInspectorConstants.dropdownXOffset,
-      selectorBottom,
-    );
-    final safeAreaSize = _safeAreaSize;
-
-    final availableWidth = math.max(0.0, safeAreaSize.width - 40.0);
-    final minWidth = math.min(200.0, availableWidth);
-    final maxWidth = math
-        .max(
-          0.0,
-          _size.width - InAppWebViewInspectorConstants.dropdownWidthOffset,
-        )
-        .clamp(minWidth, availableWidth)
-        .toDouble();
-
-    final availableHeight = math.max(0.0, safeAreaSize.height - 200.0);
-    final minHeight = math.min(120.0, availableHeight);
-    final maxHeight = InAppWebViewInspectorConstants.dropdownMaxHeight
-        .clamp(minHeight, availableHeight)
-        .toDouble();
-    final size = Size(maxWidth, maxHeight);
-
-    final minLeft =
-        math.min(20.0, math.max(0.0, safeAreaSize.width - size.width));
-    final maxLeft = math.max(minLeft, safeAreaSize.width - size.width - 20.0);
-    final minTop =
-        math.min(20.0, math.max(0.0, safeAreaSize.height - size.height));
-    final maxTop = math.max(minTop, safeAreaSize.height - size.height - 20.0);
-
-    final adjustedLeft = position.dx.clamp(minLeft, maxLeft).toDouble();
-    final adjustedTop = position.dy.clamp(minTop, maxTop).toDouble();
-
-    return Positioned(
-      left: adjustedLeft,
-      top: adjustedTop,
-      width: size.width,
-      height: size.height,
-      child: Material(
-        elevation: InAppWebViewInspectorConstants.defaultElevation,
-        borderRadius: BorderRadius.circular(
-          InAppWebViewInspectorConstants.smallBorderRadius,
-        ),
-        color: Colors.grey.shade800,
-        child: InAppWebViewInspectorWebViewDropdown(
-          activeWebViewId: _activeWebViewId,
-          webViews: _webViews,
-          localizations: _localizations,
-          onSelectWebView: (id) {
-            _inspector.setActiveWebView(id);
-            _closeCustomDropdown();
-          },
-        ),
       ),
     );
   }

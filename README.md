@@ -327,6 +327,20 @@ if (kDebugMode) {
 }
 ```
 
+### Theme & Embeddable Panel (`InAppWebViewInspectorPanel`)
+
+Customize the DevTools appearance with `InAppWebViewInspectorTheme.dark` / `light` (or `copyWith`), and embed `InAppWebViewInspectorPanel` anywhere—such as a bottom sheet, dedicated debug screen, or `flutter_inspector_kit`'s `customTab`:
+
+```dart
+// Dark / Light / Custom theme
+InAppWebViewInspector.initializeDevelopment(
+  theme: InAppWebViewInspectorTheme.light, // or .dark (default)
+);
+
+// Embed directly in a BottomSheet or flutter_inspector_kit customTab
+const InAppWebViewInspectorPanel();
+```
+
 ### Language Configuration
 
 ```dart

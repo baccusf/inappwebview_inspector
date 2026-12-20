@@ -10,6 +10,10 @@ export 'src/services/inappwebview_inspector_script_history_manager.dart';
 
 // UI exports
 export 'src/ui/inappwebview_inspector_widget.dart';
+export 'src/ui/inappwebview_inspector_panel.dart';
+export 'src/ui/inappwebview_inspector_theme.dart';
+export 'src/ui/inappwebview_inspector_json_tree_view.dart';
+export 'src/ui/inappwebview_inspector_header_widget.dart';
 export 'src/ui/inappwebview_inspector_overlay_manager.dart';
 export 'src/ui/inappwebview_inspector_focus_controller.dart';
 export 'src/ui/inappwebview_inspector_script_history_controller.dart';

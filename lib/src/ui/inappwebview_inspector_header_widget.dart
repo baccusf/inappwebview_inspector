@@ -1,17 +1,17 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import '../utils/inappwebview_inspector_constants.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
+import 'inappwebview_inspector_theme.dart';
 
-// Size modes for WebView inspector
+/// Size modes for WebView inspector overlay window.
 enum InAppWebViewInspectorSizeMode {
   minimal,
   medium,
   maximized,
 }
 
-/// Header widget for InAppWebView Inspector
-/// Handles title display and control buttons (minimize, medium, maximize, close)
+/// Header widget for InAppWebView Inspector.
+/// Handles drag grip, title display, and window control buttons.
 class InAppWebViewInspectorHeaderWidget extends StatelessWidget {
   final InAppWebViewInspectorSizeMode currentSizeMode;
   final VoidCallback onMinimize;
@@ -19,6 +19,7 @@ class InAppWebViewInspectorHeaderWidget extends StatelessWidget {
   final VoidCallback onMaximize;
   final VoidCallback onClose;
   final InAppWebViewInspectorLocalizations localizations;
+  final InAppWebViewInspectorTheme theme;
 
   const InAppWebViewInspectorHeaderWidget({
     super.key,
@@ -28,82 +29,91 @@ class InAppWebViewInspectorHeaderWidget extends StatelessWidget {
     required this.onMaximize,
     required this.onClose,
     this.localizations = InAppWebViewInspectorLocalizations.english,
+    this.theme = InAppWebViewInspectorTheme.dark,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: InAppWebViewInspectorConstants.headerHeight,
-      padding: const EdgeInsets.symmetric(
-        horizontal: InAppWebViewInspectorConstants.largePadding,
-      ),
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: Colors.grey.shade800,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(
-            InAppWebViewInspectorConstants.defaultBorderRadius,
-          ),
-          topRight: Radius.circular(
-            InAppWebViewInspectorConstants.defaultBorderRadius,
-          ),
+        color: theme.surfaceElevated,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(theme.borderRadius - 1),
+          topRight: Radius.circular(theme.borderRadius - 1),
+        ),
+        border: Border(
+          bottom: BorderSide(color: theme.border, width: 1),
         ),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.web,
-            color: Colors.white,
-            size: InAppWebViewInspectorConstants.webIconSize,
+          Icon(
+            Icons.drag_indicator,
+            color: theme.textMuted,
+            size: 16,
           ),
-          const SizedBox(width: InAppWebViewInspectorConstants.defaultPadding),
+          const SizedBox(width: 4),
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: theme.accentSoft,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Icon(
+              Icons.web,
+              color: theme.accent,
+              size: 14,
+            ),
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               localizations.title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: InAppWebViewInspectorConstants.defaultFontSize,
+              style: TextStyle(
+                color: theme.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+                letterSpacing: -0.1,
               ),
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
             ),
           ),
-          // Compact button group with reduced spacing
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildHeaderButton(
                 onPressed: onMinimize,
                 icon: Icons.minimize,
-                color: Colors.white,
-                size: InAppWebViewInspectorConstants.defaultIconSize,
+                isActive: false,
                 tooltip: localizations.minimizeTooltip,
               ),
+              const SizedBox(width: 2),
               _buildHeaderButton(
                 onPressed: onMedium,
                 icon: Icons.crop_square,
-                color: currentSizeMode == InAppWebViewInspectorSizeMode.medium
-                    ? Colors.blue
-                    : Colors.white,
-                size: InAppWebViewInspectorConstants.defaultIconSize,
+                isActive:
+                    currentSizeMode == InAppWebViewInspectorSizeMode.medium,
                 tooltip: localizations.mediumTooltip,
               ),
+              const SizedBox(width: 2),
               _buildHeaderButton(
                 onPressed: onMaximize,
                 icon: Icons.maximize,
-                color:
-                    currentSizeMode == InAppWebViewInspectorSizeMode.maximized
-                        ? Colors.blue
-                        : Colors.white,
-                size: InAppWebViewInspectorConstants.defaultIconSize,
+                isActive:
+                    currentSizeMode == InAppWebViewInspectorSizeMode.maximized,
                 tooltip: localizations.maximizeTooltip,
               ),
+              const SizedBox(width: 2),
               _buildHeaderButton(
                 onPressed: onClose,
                 icon: Icons.close,
-                color: Colors.white,
-                size: InAppWebViewInspectorConstants.largeIconSize,
+                isActive: false,
                 tooltip: localizations.closeTooltip,
+                iconSize: 16,
               ),
             ],
           ),
@@ -115,24 +125,30 @@ class InAppWebViewInspectorHeaderWidget extends StatelessWidget {
   Widget _buildHeaderButton({
     required VoidCallback onPressed,
     required IconData icon,
-    required Color color,
-    required double size,
+    required bool isActive,
     required String tooltip,
+    double iconSize = 15,
   }) {
     return SizedBox(
-      width: 32,
-      height: 32,
-      child: IconButton(
-        onPressed: onPressed,
-        icon: Icon(
-          icon,
-          color: color,
-          size: size,
+      width: 28,
+      height: 28,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: isActive ? theme.accentSoft : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: onPressed,
+            child: Center(
+              child: Icon(
+                icon,
+                color: isActive ? theme.accent : theme.textSecondary,
+                size: iconSize,
+              ),
+            ),
+          ),
         ),
-        tooltip: tooltip,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(),
-        splashRadius: 16,
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import '../ui/inappwebview_inspector_theme.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 
 /// Abstract interface for WebView inspection
@@ -128,6 +129,9 @@ class InAppWebViewInspectorConfig {
   /// Localization settings for UI text
   final InAppWebViewInspectorLocalizations localizations;
 
+  /// Visual theme for the inspector UI
+  final InAppWebViewInspectorTheme theme;
+
   const InAppWebViewInspectorConfig({
     this.maxConsoleLogCount = 1000,
     this.enableAutoResultLogging = true,
@@ -140,6 +144,7 @@ class InAppWebViewInspectorConfig {
     this.onConsoleLog,
     this.onError,
     this.localizations = InAppWebViewInspectorLocalizations.english,
+    this.theme = InAppWebViewInspectorTheme.dark,
   });
 
   static const InAppWebViewInspectorConfig defaultConfig =
