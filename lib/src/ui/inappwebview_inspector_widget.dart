@@ -166,11 +166,11 @@ class _InAppWebViewInspectorWidgetState
 
   void _initializeInspector() {
     if (widget.inspector != null) {
-      _inspector = widget.inspector as InAppWebViewInspectorInterface;
-      _config = widget.config ?? InAppWebViewInspectorConfig.defaultConfig;
+      _inspector = widget.inspector!;
+      _config = widget.config ?? _resolveConfigFromInspector(_inspector);
     } else if (InAppWebViewInspectorService.isRegistered) {
       _inspector = InAppWebViewInspectorService.inspector;
-      _config = widget.config ?? InAppWebViewInspectorConfig.defaultConfig;
+      _config = widget.config ?? _resolveConfigFromInspector(_inspector);
     } else {
       if (widget.config != null) {
         InAppWebViewInspectorFactory.initialize(config: widget.config);
@@ -181,6 +181,14 @@ class _InAppWebViewInspectorWidgetState
       _inspector = InAppWebViewInspectorFactory.getInstance();
       InAppWebViewInspectorService.register(_inspector);
     }
+  }
+
+  InAppWebViewInspectorConfig _resolveConfigFromInspector(
+      InAppWebViewInspectorInterface inspector) {
+    if (inspector is InAppWebViewInspectorImpl) {
+      return inspector.config;
+    }
+    return InAppWebViewInspectorFactory.config;
   }
 
   void _subscribeToStreams() {
@@ -227,8 +235,14 @@ class _InAppWebViewInspectorWidgetState
   }
 
   void _initializeScriptHistory() {
+    if (!_config.enableScriptHistory) {
+      return;
+    }
+
     try {
-      _historyManager = InAppWebViewInspectorScriptHistoryManager();
+      _historyManager = InAppWebViewInspectorScriptHistoryManager(
+        maxHistoryCount: _config.maxScriptHistoryCount,
+      );
       if (mounted) {
         final historyManager = _historyManager;
         if (historyManager != null) {
@@ -237,14 +251,14 @@ class _InAppWebViewInspectorWidgetState
           _historyController?.addListener(() {
             if (mounted) {
               setState(() {
-                // 히스토리 컨트롤러가 상태 업데이트
+                _scriptHistory = _historyController?.history ?? _scriptHistory;
               });
             }
           });
         }
       }
     } catch (e) {
-      // 히스토리 매니저 초기화 실패 시 무시
+      // Ignore script history initialization failure
     }
   }
 
@@ -293,7 +307,9 @@ class _InAppWebViewInspectorWidgetState
   }
 
   bool _shouldShowHistoryPopup() {
-    return _scriptFocusNode.hasFocus && !_isHistoryPopupOpen;
+    return _config.enableScriptHistory &&
+        _scriptFocusNode.hasFocus &&
+        !_isHistoryPopupOpen;
   }
 
   void _resetManualCloseState() {
@@ -356,7 +372,7 @@ class _InAppWebViewInspectorWidgetState
   }
 
   void _showHistoryPopup() {
-    if (_isHistoryPopupOpen) {
+    if (!_config.enableScriptHistory || _isHistoryPopupOpen) {
       return;
     }
 
@@ -1127,12 +1143,16 @@ class _InAppWebViewInspectorWidgetState
   }
 
   void _executeScript(String script) {
-    if (script.trim().isEmpty) return;
+    final trimmedScript = script.trim();
+    if (trimmedScript.isEmpty) {
+      return;
+    }
 
-    _historyController?.addScript(script.trim());
-    _inspector.executeScript(script);
-    _scriptController.clear();
+    if (_config.enableScriptHistory) {
+      _historyController?.addScript(trimmedScript);
+    }
 
+    // Record input log before executing so input always precedes output/error
     _inspector.addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
       webViewId: _activeWebViewId,
       level: ConsoleMessageLevel.LOG,
@@ -1141,6 +1161,9 @@ class _InAppWebViewInspectorWidgetState
       line: null,
       timestamp: DateTime.now(),
     ));
+
+    _inspector.executeScript(script);
+    _scriptController.clear();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_consoleScrollController.hasClients) {
@@ -1328,7 +1351,10 @@ class _InAppWebViewInspectorWidgetState
         elevation: 8,
         borderRadius: BorderRadius.circular(8),
         color: Colors.grey.shade700,
-        child: _buildHistoryPopupContent(_scriptHistory, _closeHistoryPopup),
+        child: _buildHistoryPopupContent(
+          _historyController?.history ?? _scriptHistory,
+          _closeHistoryPopup,
+        ),
       ),
     );
   }

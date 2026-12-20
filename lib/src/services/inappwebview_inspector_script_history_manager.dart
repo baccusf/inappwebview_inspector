@@ -3,8 +3,8 @@ import '../utils/inappwebview_inspector_constants.dart';
 
 /// WebView inspector script history manager - Memory only storage
 class InAppWebViewInspectorScriptHistoryManager {
-  static const int _maxHistoryCount =
-      InAppWebViewInspectorConstants.maxHistoryCount;
+  /// Maximum number of history items to keep.
+  final int maxHistoryCount;
 
   /// Default frequently used scripts
   static final List<String> _defaultScripts = [
@@ -27,8 +27,13 @@ class InAppWebViewInspectorScriptHistoryManager {
 
   List<InAppWebViewInspectorScriptHistory> _history = [];
 
-  /// Create ScriptHistoryManager instance with optional initial scripts
-  InAppWebViewInspectorScriptHistoryManager({List<String>? initialScripts}) {
+  /// Create ScriptHistoryManager instance with optional initial scripts and max count
+  InAppWebViewInspectorScriptHistoryManager({
+    List<String>? initialScripts,
+    int maxHistoryCount = InAppWebViewInspectorConstants.maxHistoryCount,
+  }) : maxHistoryCount = maxHistoryCount > 0
+            ? maxHistoryCount
+            : InAppWebViewInspectorConstants.maxHistoryCount {
     _initializeWithDefaults(initialScripts);
   }
 
@@ -60,6 +65,14 @@ class InAppWebViewInspectorScriptHistoryManager {
     }
 
     _sortHistory();
+    _trimHistory();
+  }
+
+  /// Enforce the configured maximum history count.
+  void _trimHistory() {
+    if (_history.length > maxHistoryCount) {
+      _history = _history.take(maxHistoryCount).toList();
+    }
   }
 
   /// Check if script already exists in history
@@ -110,11 +123,7 @@ class InAppWebViewInspectorScriptHistoryManager {
     }
 
     _sortHistory();
-
-    // Limit maximum count
-    if (_history.length > _maxHistoryCount) {
-      _history = _history.take(_maxHistoryCount).toList();
-    }
+    _trimHistory();
   }
 
   /// Remove script from history
@@ -167,5 +176,6 @@ class InAppWebViewInspectorScriptHistoryManager {
     }
 
     _sortHistory();
+    _trimHistory();
   }
 }

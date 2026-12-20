@@ -36,6 +36,9 @@ class InAppWebViewInspectorFactory {
     _instance = null;
   }
 
+  /// Get the current factory configuration
+  static InAppWebViewInspectorConfig get config => _config;
+
   /// Check if instance exists
   static bool get hasInstance => _instance != null;
 }
