@@ -36,14 +36,24 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       [this._config = InAppWebViewInspectorConfig.defaultConfig]);
 
   /// Current inspector configuration
+  @override
   InAppWebViewInspectorConfig get config => _config;
 
   // Stream getters for reactive updates
+  @override
   Stream<List<InAppWebViewInspectorConsoleMessage>> get consoleLogsStream =>
       _consoleLogsController.stream;
+
+  @override
   Stream<String> get activeWebViewIdStream => _activeWebViewController.stream;
+
+  @override
   Stream<bool> get isInspectorVisibleStream => _visibilityController.stream;
+
+  @override
   Stream<bool> get isInspectorEnabledStream => _enabledController.stream;
+
+  @override
   Stream<Map<String, InAppWebViewInspectorInstance>> get webViewsStream =>
       _webViewsController.stream;
 
