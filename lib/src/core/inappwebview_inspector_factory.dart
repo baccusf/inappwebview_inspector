@@ -9,6 +9,7 @@ class InAppWebViewInspectorFactory {
 
   /// Initialize the inspector with custom configuration
   static void initialize({InAppWebViewInspectorConfig? config}) {
+    _instance?.dispose();
     _config = config ?? InAppWebViewInspectorConfig.defaultConfig;
     _instance = null; // Reset instance to apply new config
   }
@@ -45,6 +46,9 @@ class InAppWebViewInspectorService {
 
   /// Register an inspector instance
   static void register(InAppWebViewInspectorInterface inspector) {
+    if (_inspector != null && !identical(_inspector, inspector)) {
+      _inspector?.dispose();
+    }
     _inspector = inspector;
   }
 

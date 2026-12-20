@@ -1,7 +1,43 @@
+import 'dart:convert';
+
 /// JavaScript execution utilities for handling different result types
 class InAppWebViewInspectorScriptUtils {
   // Disable constructor
   const InAppWebViewInspectorScriptUtils._();
+
+  /// Normalize Unicode smart quotes to standard ASCII quotes.
+  static String normalizeUnicodeQuotes(String script) {
+    return script
+        .replaceAll('\u201C', '"') // left double quotation mark (“)
+        .replaceAll('\u201D', '"') // right double quotation mark (”)
+        .replaceAll('\u2018', "'") // left single quotation mark (‘)
+        .replaceAll('\u2019', "'"); // right single quotation mark (’)
+  }
+
+  /// Wrap a script in UTF-8 safe Base64 decoding and evaluation.
+  static String encodeScriptAsBase64Wrapper(String script) {
+    final scriptBytes = utf8.encode(script);
+    final base64Script = base64Encode(scriptBytes);
+
+    return '''
+      (function() {
+        try {
+          const __binary = atob("$base64Script");
+          const __bytes = new Uint8Array(__binary.length);
+          for (let i = 0; i < __binary.length; i++) {
+            __bytes[i] = __binary.charCodeAt(i);
+          }
+          const __decoded = typeof TextDecoder !== 'undefined'
+              ? new TextDecoder('utf-8').decode(__bytes)
+              : decodeURIComponent(escape(__binary));
+          return eval(__decoded);
+        } catch (e) {
+          console.error('Script error:', e && e.message ? e.message : String(e));
+          throw e;
+        }
+      })();
+    ''';
+  }
 
   /// Common unsupported types and their detection patterns
   static const Map<String, String> unsupportedTypePatterns = {
@@ -104,26 +140,28 @@ class InAppWebViewInspectorScriptUtils {
     return buffer.toString();
   }
 
-  /// Wrap script to handle common unsupported types automatically
+  /// Wrap script to handle common unsupported types, multi-statement scripts,
+  /// and circular references safely.
   static String wrapScriptForSafeSerialization(String script) {
     final trimmedScript = script.trim();
 
     // If script looks like it returns a NodeList, auto-convert to array of info objects
-    if (RegExp(r'document\.querySelectorAll\s*\([^)]+\)\s*$')
+    if (RegExp(r'^document\.querySelectorAll\s*\([^)]+\)\s*;?$')
         .hasMatch(trimmedScript)) {
+      final expr = trimmedScript.replaceFirst(RegExp(r';\s*$'), '');
       return '''
         (function() {
           try {
-            const nodeList = $trimmedScript;
+            const nodeList = $expr;
             return Array.from(nodeList).map(el => ({
               tagName: el.tagName,
               textContent: el.textContent?.trim() || '',
-              className: el.className || '',
+              className: typeof el.className === 'string' ? el.className : '',
               id: el.id || '',
-              outerHTML: el.outerHTML?.substring(0, 200) || '' // Limit length
+              outerHTML: el.outerHTML?.substring(0, 200) || ''
             }));
           } catch (e) {
-            return { error: e.message };
+            return { error: e && e.message ? e.message : String(e), type: 'EXECUTION_ERROR' };
           }
         })()
       ''';
@@ -131,96 +169,170 @@ class InAppWebViewInspectorScriptUtils {
 
     // If script looks like it returns a single HTMLElement
     if (RegExp(
-            r'document\.querySelector\s*\([^)]+\)\s*$|document\.getElementById\s*\([^)]+\)\s*$')
+            r'^(?:document\.querySelector\s*\([^)]+\)|document\.getElementById\s*\([^)]+\))\s*;?$')
         .hasMatch(trimmedScript)) {
+      final expr = trimmedScript.replaceFirst(RegExp(r';\s*$'), '');
       return '''
         (function() {
           try {
-            const element = $trimmedScript;
+            const element = $expr;
             if (!element) {
               return null;
             }
             return {
+              type: 'DOM_ELEMENT',
               tagName: element.tagName,
               textContent: element.textContent?.trim() || '',
-              className: element.className || '',
+              className: typeof element.className === 'string' ? element.className : '',
               id: element.id || '',
               outerHTML: element.outerHTML?.substring(0, 200) || ''
             };
           } catch (e) {
-            return { error: e.message };
+            return { error: e && e.message ? e.message : String(e), type: 'EXECUTION_ERROR' };
           }
         })()
       ''';
     }
 
-    // If script looks like it accesses classList
-    if (RegExp(r'\.classList\s*$').hasMatch(trimmedScript)) {
+    // If script looks like it accesses classList as a single expression
+    if (RegExp(r'^[A-Za-z0-9_$.()"\x27\[\]]+\.classList\s*;?$')
+        .hasMatch(trimmedScript)) {
+      final expr = trimmedScript.replaceFirst(RegExp(r';\s*$'), '');
       return '''
         (function() {
           try {
-            const classList = $trimmedScript;
+            const classList = $expr;
             return Array.from(classList);
           } catch (e) {
-            return { error: e.message };
+            return { error: e && e.message ? e.message : String(e), type: 'EXECUTION_ERROR' };
           }
         })()
       ''';
     }
 
-    // For other scripts, wrap in a safer way that handles various return types
+    // Encode user script safely as a JS string literal (escaping line/paragraph separators)
+    final encodedScript = jsonEncode(trimmedScript)
+        .replaceAll('\u2028', r'\u2028')
+        .replaceAll('\u2029', r'\u2029');
+
+    // Support expressions, object literals, multi-statement scripts, and circular objects
     return '''
       (function() {
-        try {
-          const result = $trimmedScript;
-          
-          // Handle different result types
-          if (result === undefined) {
+        const __serialize = function(value, seen) {
+          if (value === undefined) {
             return '(undefined)';
           }
-          
-          if (result === null) {
+          if (value === null) {
             return null;
           }
-          
-          // Check if it's a DOM node
-          if (result && typeof result === 'object' && result.nodeType) {
-            return {
-              type: 'DOM_ELEMENT',
-              tagName: result.tagName || 'unknown',
-              textContent: result.textContent?.trim() || '',
-              className: result.className || '',
-              id: result.id || ''
-            };
+          const valueType = typeof value;
+          if (valueType === 'bigint') {
+            return value.toString() + 'n';
           }
-          
-          // Check if it's a NodeList or HTMLCollection
-          if (result && (result instanceof NodeList || result instanceof HTMLCollection)) {
-            return {
-              type: 'NODE_COLLECTION',
-              length: result.length,
-              items: Array.from(result).slice(0, 5).map(el => ({
-                tagName: el.tagName || 'unknown',
-                textContent: el.textContent?.trim() || '',
-                className: el.className || '',
-                id: el.id || ''
-              }))
-            };
+          if (valueType === 'symbol') {
+            return value.toString();
           }
-          
-          // Check if it's a function
-          if (typeof result === 'function') {
+          if (valueType === 'function') {
             return {
               type: 'FUNCTION',
-              name: result.name || 'anonymous',
-              source: result.toString().substring(0, 100) + '...'
+              name: value.name || 'anonymous',
+              source: value.toString().substring(0, 100) + '...'
             };
           }
-          
-          // Try to return the result directly for primitive types and plain objects
-          return result;
+          if (valueType !== 'object') {
+            return value;
+          }
+          if ((typeof Node !== 'undefined' && value instanceof Node) || value.nodeType) {
+            return {
+              type: 'DOM_ELEMENT',
+              tagName: value.tagName || value.nodeName || 'unknown',
+              textContent: (value.textContent || '').trim(),
+              className: typeof value.className === 'string' ? value.className : '',
+              id: value.id || ''
+            };
+          }
+          if ((typeof NodeList !== 'undefined' && value instanceof NodeList) ||
+              (typeof HTMLCollection !== 'undefined' && value instanceof HTMLCollection)) {
+            return {
+              type: 'NODE_COLLECTION',
+              length: value.length,
+              items: Array.from(value).slice(0, 5).map(function(el) {
+                return {
+                  tagName: el.tagName || el.nodeName || 'unknown',
+                  textContent: (el.textContent || '').trim(),
+                  className: typeof el.className === 'string' ? el.className : '',
+                  id: el.id || ''
+                };
+              })
+            };
+          }
+          if (typeof DOMTokenList !== 'undefined' && value instanceof DOMTokenList) {
+            return Array.from(value);
+          }
+          if (typeof CSSStyleDeclaration !== 'undefined' && value instanceof CSSStyleDeclaration) {
+            return value.cssText || '';
+          }
+          if (value instanceof Error) {
+            return {
+              type: 'EXECUTION_ERROR',
+              error: value.message || String(value)
+            };
+          }
+          seen = seen || new WeakSet();
+          if (seen.has(value)) {
+            return '[Circular]';
+          }
+          seen.add(value);
+          try {
+            if (Array.isArray(value)) {
+              return value.map(function(item) { return __serialize(item, seen); });
+            }
+            const out = {};
+            const keys = Object.keys(value);
+            const limit = Math.min(keys.length, 50);
+            for (let i = 0; i < limit; i++) {
+              const k = keys[i];
+              try {
+                out[k] = __serialize(value[k], seen);
+              } catch (_) {
+                out[k] = '[Unreadable]';
+              }
+            }
+            if (keys.length > 50) {
+              out['...'] = '(' + (keys.length - 50) + ' more keys)';
+            }
+            return out;
+          } catch (_) {
+            return String(value);
+          }
+        };
+
+        try {
+          const __source = $encodedScript;
+          let __result;
+          try {
+            __result = (0, eval)('(' + __source + '\\n)');
+          } catch (__exprErr) {
+            if (__exprErr instanceof SyntaxError) {
+              try {
+                __result = (0, eval)(__source);
+              } catch (__stmtErr) {
+                if (__stmtErr instanceof SyntaxError && /\\breturn\\b/.test(__source)) {
+                  __result = (new Function(__source))();
+                } else {
+                  throw __stmtErr;
+                }
+              }
+            } else {
+              throw __exprErr;
+            }
+          }
+          return __serialize(__result);
         } catch (e) {
-          return { error: e.message, type: 'EXECUTION_ERROR' };
+          return {
+            error: e && e.message ? e.message : String(e),
+            type: 'EXECUTION_ERROR'
+          };
         }
       })()
     ''';
