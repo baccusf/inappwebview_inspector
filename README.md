@@ -327,9 +327,14 @@ if (kDebugMode) {
 }
 ```
 
-### Theme & Embeddable Panel (`InAppWebViewInspectorPanel`)
+### Theme, DevTools Tabs & Embeddable Panel (`InAppWebViewInspectorPanel`)
 
-Customize the DevTools appearance with `InAppWebViewInspectorTheme.dark` / `light` (or `copyWith`), and embed `InAppWebViewInspectorPanel` anywhere—such as a bottom sheet, dedicated debug screen, or `flutter_inspector_kit`'s `customTab`:
+Customize the DevTools appearance with `InAppWebViewInspectorTheme.dark` / `light` (or `copyWith`), and embed `InAppWebViewInspectorPanel` anywhere—such as a bottom sheet, dedicated debug screen, or `flutter_inspector_kit`'s `customTab`.
+
+Both the floating overlay (`InAppWebViewInspectorWidget`) and embedded `InAppWebViewInspectorPanel` include three built-in DevTools tabs:
+- **Console**: Level filters (`All`, `LOG`, `WARN`, `ERR`, `DBG`), keyword search, bookmarks, copy, script history, and interactive JSON Tree Viewer
+- **Storage**: Inspect, search, copy, add, edit, delete, and clear `localStorage`, `sessionStorage`, and `Cookies` (with inline JSON Tree preview for JSON values)
+- **Info**: Back/Forward/Reload navigation, editable URL bar (`Go`), and live page/environment diagnostics (`Title`, `URL`, `Ready State`, `Viewport/DPR`, `DOM Nodes`, `Load Time`, `User Agent`)
 
 ```dart
 // Dark / Light / Custom theme
@@ -338,7 +343,9 @@ InAppWebViewInspector.initializeDevelopment(
 );
 
 // Embed directly in a BottomSheet or flutter_inspector_kit customTab
-const InAppWebViewInspectorPanel();
+const InAppWebViewInspectorPanel(
+  initialTab: InAppWebViewInspectorTab.console, // or .storage / .info
+);
 ```
 
 ### Language Configuration

@@ -13,13 +13,22 @@ import 'inappwebview_inspector_console_input.dart';
 import 'inappwebview_inspector_console_output.dart';
 import 'inappwebview_inspector_focus_controller.dart';
 import 'inappwebview_inspector_history_popup.dart';
-import 'inappwebview_inspector_theme.dart';
+import 'inappwebview_inspector_info_tab.dart';
 import 'inappwebview_inspector_script_history_controller.dart';
+import 'inappwebview_inspector_storage_tab.dart';
+import 'inappwebview_inspector_theme.dart';
 import 'inappwebview_inspector_webview_selector.dart';
 
+/// Available DevTools tabs inside [InAppWebViewInspectorPanel].
+enum InAppWebViewInspectorTab {
+  console,
+  storage,
+  info,
+}
+
 /// Embeddable WebView Inspector panel containing the WebView selector,
-/// JavaScript console input, script history, and rich console output (level
-/// filters, search, bookmarks, copy, and JSON tree viewer).
+/// DevTools tab bar (`Console`, `Storage`, `Info`), JavaScript console,
+/// storage/cookies editor, and navigation/page diagnostics.
 ///
 /// Can be embedded directly inside bottom sheets, dedicated debug pages, or
 /// third-party debuggers such as `flutter_inspector_kit`'s `customTab`.
@@ -35,6 +44,12 @@ class InAppWebViewInspectorPanel extends StatefulWidget {
   /// Optional visual theme override. Defaults to `config.theme`.
   final InAppWebViewInspectorTheme? theme;
 
+  /// Initial DevTools tab displayed when the panel mounts.
+  final InAppWebViewInspectorTab initialTab;
+
+  /// Optional callback invoked whenever the user switches tabs.
+  final ValueChanged<InAppWebViewInspectorTab>? onTabChanged;
+
   /// Whether the surrounding container is currently being dragged.
   final bool isDragging;
 
@@ -47,6 +62,8 @@ class InAppWebViewInspectorPanel extends StatefulWidget {
     this.inspector,
     this.config,
     this.theme,
+    this.initialTab = InAppWebViewInspectorTab.console,
+    this.onTabChanged,
     this.isDragging = false,
     this.showSurfaceBackground = true,
   });
@@ -62,6 +79,7 @@ class InAppWebViewInspectorPanelState
     extends State<InAppWebViewInspectorPanel> {
   late InAppWebViewInspectorInterface _inspector;
   late InAppWebViewInspectorConfig _config;
+  late InAppWebViewInspectorTab _activeTab;
 
   final TextEditingController _scriptController = TextEditingController();
   final ScrollController _consoleScrollController = ScrollController();
@@ -93,9 +111,13 @@ class InAppWebViewInspectorPanelState
 
   InAppWebViewInspectorTheme get _theme => widget.theme ?? _config.theme;
 
+  InAppWebViewInspectorInstance? get _activeWebView =>
+      _webViews[_activeWebViewId];
+
   @override
   void initState() {
     super.initState();
+    _activeTab = widget.initialTab;
     _initializeInspector();
     _subscribeToStreams();
     _initializeScriptHistory();
@@ -219,6 +241,17 @@ class InAppWebViewInspectorPanelState
     }
   }
 
+  void _selectTab(InAppWebViewInspectorTab tab) {
+    if (_activeTab == tab) {
+      return;
+    }
+    dismissPopups();
+    setState(() {
+      _activeTab = tab;
+    });
+    widget.onTabChanged?.call(tab);
+  }
+
   void _handleTextChange() {
     final currentText = _scriptController.text;
     if (currentText != _lastTextValue) {
@@ -268,6 +301,7 @@ class InAppWebViewInspectorPanelState
 
   void _showHistoryPopup() {
     if (!_config.enableScriptHistory ||
+        _activeTab != InAppWebViewInspectorTab.console ||
         _isHistoryPopupOpen ||
         (_focusController?.isManuallyClosedByX ?? false)) {
       return;
@@ -358,6 +392,9 @@ class InAppWebViewInspectorPanelState
   @override
   Widget build(BuildContext context) {
     final theme = _theme;
+    final errorCount = _consoleLogs
+        .where((log) => log.level == ConsoleMessageLevel.ERROR)
+        .length;
 
     return Container(
       color: widget.showSurfaceBackground ? theme.surface : Colors.transparent,
@@ -379,32 +416,13 @@ class InAppWebViewInspectorPanelState
                     localizations: _localizations,
                     theme: theme,
                   ),
-                  InAppWebViewInspectorConsoleInput(
-                    controller: _scriptController,
-                    focusNode: _scriptFocusNode,
-                    inputFieldKey: _inputFieldKey,
-                    localizations: _localizations,
-                    theme: theme,
-                    onChanged: (_) {
-                      _updateInputFieldHeight();
-                      _handleTextChange();
-                    },
-                    onExecute: () {
-                      _scriptFocusNode.unfocus();
-                      FocusScope.of(context).unfocus();
-                      _executeScript(_scriptController.text);
-                    },
-                  ),
-                  InAppWebViewInspectorConsoleOutput(
-                    consoleLogs: _consoleLogs,
-                    scrollController: _consoleScrollController,
-                    onClear: _inspector.clearConsoleLogs,
-                    localizations: _localizations,
-                    theme: theme,
-                  ),
+                  _buildTabBar(theme, errorCount),
+                  ..._buildActiveTabBody(context, theme),
                 ],
               ),
-              if (_isHistoryPopupOpen) _buildHistoryPopup(panelSize, theme),
+              if (_isHistoryPopupOpen &&
+                  _activeTab == InAppWebViewInspectorTab.console)
+                _buildHistoryPopup(panelSize, theme),
               if (_isDropdownOpen) _buildDropdown(panelSize, theme),
             ],
           );
@@ -413,19 +431,189 @@ class InAppWebViewInspectorPanelState
     );
   }
 
+  Widget _buildTabBar(InAppWebViewInspectorTheme theme, int errorCount) {
+    return Container(
+      height: 30,
+      margin: const EdgeInsets.fromLTRB(8, 0, 8, 2),
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: theme.surfaceSubtle,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: theme.border, width: 0.8),
+      ),
+      child: Row(
+        children: [
+          _buildTabItem(
+            tab: InAppWebViewInspectorTab.console,
+            icon: Icons.terminal,
+            label: _localizations.tabConsole,
+            badgeCount: errorCount,
+            badgeColor: theme.errorColor,
+            theme: theme,
+          ),
+          const SizedBox(width: 2),
+          _buildTabItem(
+            tab: InAppWebViewInspectorTab.storage,
+            icon: Icons.storage_outlined,
+            label: _localizations.tabStorage,
+            theme: theme,
+          ),
+          const SizedBox(width: 2),
+          _buildTabItem(
+            tab: InAppWebViewInspectorTab.info,
+            icon: Icons.explore_outlined,
+            label: _localizations.tabInfo,
+            theme: theme,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabItem({
+    required InAppWebViewInspectorTab tab,
+    required IconData icon,
+    required String label,
+    required InAppWebViewInspectorTheme theme,
+    int badgeCount = 0,
+    Color? badgeColor,
+  }) {
+    final isSelected = _activeTab == tab;
+
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => _selectTab(tab),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isSelected ? theme.surfaceElevated : Colors.transparent,
+            borderRadius: BorderRadius.circular(5),
+            border: isSelected
+                ? Border.all(
+                    color: theme.accent.withValues(alpha: 0.45),
+                    width: 0.8,
+                  )
+                : null,
+          ),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 12.5,
+                  color: isSelected ? theme.accent : theme.textSecondary,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color:
+                          isSelected ? theme.textPrimary : theme.textSecondary,
+                      fontSize: 10.5,
+                      fontWeight:
+                          isSelected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (badgeCount > 0) ...[
+                  const SizedBox(width: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 4, vertical: 0.5),
+                    decoration: BoxDecoration(
+                      color: (badgeColor ?? theme.errorColor)
+                          .withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      badgeCount > 99 ? '99+' : '$badgeCount',
+                      style: TextStyle(
+                        color: badgeColor ?? theme.errorColor,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildActiveTabBody(
+    BuildContext context,
+    InAppWebViewInspectorTheme theme,
+  ) {
+    switch (_activeTab) {
+      case InAppWebViewInspectorTab.console:
+        return [
+          InAppWebViewInspectorConsoleInput(
+            controller: _scriptController,
+            focusNode: _scriptFocusNode,
+            inputFieldKey: _inputFieldKey,
+            localizations: _localizations,
+            theme: theme,
+            onChanged: (_) {
+              _updateInputFieldHeight();
+              _handleTextChange();
+            },
+            onExecute: () {
+              _scriptFocusNode.unfocus();
+              FocusScope.of(context).unfocus();
+              _executeScript(_scriptController.text);
+            },
+          ),
+          InAppWebViewInspectorConsoleOutput(
+            consoleLogs: _consoleLogs,
+            scrollController: _consoleScrollController,
+            onClear: _inspector.clearConsoleLogs,
+            localizations: _localizations,
+            theme: theme,
+          ),
+        ];
+      case InAppWebViewInspectorTab.storage:
+        return [
+          InAppWebViewInspectorStorageTab(
+            activeWebView: _activeWebView,
+            localizations: _localizations,
+            theme: theme,
+          ),
+        ];
+      case InAppWebViewInspectorTab.info:
+        return [
+          InAppWebViewInspectorInfoTab(
+            activeWebView: _activeWebView,
+            localizations: _localizations,
+            theme: theme,
+            onNavigate: (url) {
+              if (_activeWebViewId.isNotEmpty) {
+                _inspector.updateWebViewUrl(_activeWebViewId, url);
+              }
+            },
+          ),
+        ];
+    }
+  }
+
   Widget _buildHistoryPopup(
     Size panelSize,
     InAppWebViewInspectorTheme theme,
   ) {
     final availableWidth = math.max(0.0, panelSize.width - 16.0);
-    final availableHeight = math.max(0.0, panelSize.height - 96.0);
+    final availableHeight = math.max(0.0, panelSize.height - 128.0);
     final popupHeight = math.min(
       InAppWebViewInspectorConstants.historyPopupHeight,
       math.max(80.0, availableHeight),
     );
     final clampedHeight =
         math.min(popupHeight, math.max(0.0, panelSize.height - 16.0));
-    final desiredTop = 44.0 + _inputFieldHeight.clamp(34.0, 140.0) + 4.0;
+    final desiredTop = 76.0 + _inputFieldHeight.clamp(34.0, 140.0) + 4.0;
     final maxTop = math.max(8.0, panelSize.height - clampedHeight - 8.0);
     final top = desiredTop.clamp(8.0, maxTop).toDouble();
 

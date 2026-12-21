@@ -34,6 +34,34 @@ class InAppWebViewInspectorLocalizations {
   final String searchTooltip;
   final String treeViewLabel;
   final String rawViewLabel;
+  final String tabConsole;
+  final String tabStorage;
+  final String tabInfo;
+  final String refreshTooltip;
+  final String addEntryTooltip;
+  final String clearAllTooltip;
+  final String editTooltip;
+  final String deleteTooltip;
+  final String keyPlaceholder;
+  final String valuePlaceholder;
+  final String save;
+  final String cancel;
+  final String noStorageEntries;
+  final String storageSearchPlaceholder;
+  final String storageLoadFailed;
+  final String urlPlaceholder;
+  final String goTooltip;
+  final String backTooltip;
+  final String forwardTooltip;
+  final String reloadTooltip;
+  final String pageInfoTitle;
+  final String pageTitleLabel;
+  final String pageUrlLabel;
+  final String readyStateLabel;
+  final String viewportLabel;
+  final String domNodesLabel;
+  final String loadTimeLabel;
+  final String userAgentLabel;
 
   const InAppWebViewInspectorLocalizations({
     required this.activeWebView,
@@ -68,6 +96,34 @@ class InAppWebViewInspectorLocalizations {
     this.searchTooltip = 'Search',
     this.treeViewLabel = 'Tree',
     this.rawViewLabel = 'Raw',
+    this.tabConsole = 'Console',
+    this.tabStorage = 'Storage',
+    this.tabInfo = 'Info',
+    this.refreshTooltip = 'Refresh',
+    this.addEntryTooltip = 'Add Entry',
+    this.clearAllTooltip = 'Clear All',
+    this.editTooltip = 'Edit',
+    this.deleteTooltip = 'Delete',
+    this.keyPlaceholder = 'Key',
+    this.valuePlaceholder = 'Value',
+    this.save = 'Save',
+    this.cancel = 'Cancel',
+    this.noStorageEntries = 'No entries found.',
+    this.storageSearchPlaceholder = 'Filter by key or value...',
+    this.storageLoadFailed = 'Failed to load storage.',
+    this.urlPlaceholder = 'Enter URL (e.g. https://flutter.dev)',
+    this.goTooltip = 'Go',
+    this.backTooltip = 'Back',
+    this.forwardTooltip = 'Forward',
+    this.reloadTooltip = 'Reload',
+    this.pageInfoTitle = 'Page & Environment',
+    this.pageTitleLabel = 'Title',
+    this.pageUrlLabel = 'URL',
+    this.readyStateLabel = 'Ready State',
+    this.viewportLabel = 'Viewport',
+    this.domNodesLabel = 'DOM Nodes',
+    this.loadTimeLabel = 'Load Time',
+    this.userAgentLabel = 'User Agent',
   });
 
   /// Format usage count for display in history list.
@@ -124,6 +180,34 @@ class InAppWebViewInspectorLocalizations {
     searchTooltip: 'Search',
     treeViewLabel: 'Tree',
     rawViewLabel: 'Raw',
+    tabConsole: 'Console',
+    tabStorage: 'Storage',
+    tabInfo: 'Info',
+    refreshTooltip: 'Refresh',
+    addEntryTooltip: 'Add Entry',
+    clearAllTooltip: 'Clear All',
+    editTooltip: 'Edit',
+    deleteTooltip: 'Delete',
+    keyPlaceholder: 'Key',
+    valuePlaceholder: 'Value',
+    save: 'Save',
+    cancel: 'Cancel',
+    noStorageEntries: 'No entries found.',
+    storageSearchPlaceholder: 'Filter by key or value...',
+    storageLoadFailed: 'Failed to load storage.',
+    urlPlaceholder: 'Enter URL (e.g. https://flutter.dev)',
+    goTooltip: 'Go',
+    backTooltip: 'Back',
+    forwardTooltip: 'Forward',
+    reloadTooltip: 'Reload',
+    pageInfoTitle: 'Page & Environment',
+    pageTitleLabel: 'Title',
+    pageUrlLabel: 'URL',
+    readyStateLabel: 'Ready State',
+    viewportLabel: 'Viewport',
+    domNodesLabel: 'DOM Nodes',
+    loadTimeLabel: 'Load Time',
+    userAgentLabel: 'User Agent',
   );
 
   /// Korean localization
@@ -161,6 +245,34 @@ class InAppWebViewInspectorLocalizations {
     searchTooltip: '검색',
     treeViewLabel: '트리',
     rawViewLabel: '원본',
+    tabConsole: '콘솔',
+    tabStorage: '스토리지',
+    tabInfo: '정보',
+    refreshTooltip: '새로고침',
+    addEntryTooltip: '항목 추가',
+    clearAllTooltip: '전체 삭제',
+    editTooltip: '수정',
+    deleteTooltip: '삭제',
+    keyPlaceholder: '키',
+    valuePlaceholder: '값',
+    save: '저장',
+    cancel: '취소',
+    noStorageEntries: '저장된 항목이 없습니다.',
+    storageSearchPlaceholder: '키 또는 값으로 검색...',
+    storageLoadFailed: '스토리지를 불러오지 못했습니다.',
+    urlPlaceholder: 'URL 입력 (예: https://flutter.dev)',
+    goTooltip: '이동',
+    backTooltip: '뒤로',
+    forwardTooltip: '앞으로',
+    reloadTooltip: '새로고침',
+    pageInfoTitle: '페이지 및 환경 정보',
+    pageTitleLabel: '제목',
+    pageUrlLabel: 'URL',
+    readyStateLabel: '로드 상태',
+    viewportLabel: '뷰포트',
+    domNodesLabel: 'DOM 노드',
+    loadTimeLabel: '로드 시간',
+    userAgentLabel: 'User Agent',
   );
 
   /// Japanese localization
@@ -198,6 +310,34 @@ class InAppWebViewInspectorLocalizations {
     searchTooltip: '検索',
     treeViewLabel: 'ツリー',
     rawViewLabel: 'Raw',
+    tabConsole: 'コンソール',
+    tabStorage: 'ストレージ',
+    tabInfo: '情報',
+    refreshTooltip: '更新',
+    addEntryTooltip: '項目を追加',
+    clearAllTooltip: 'すべて削除',
+    editTooltip: '編集',
+    deleteTooltip: '削除',
+    keyPlaceholder: 'キー',
+    valuePlaceholder: '値',
+    save: '保存',
+    cancel: 'キャンセル',
+    noStorageEntries: '項目がありません。',
+    storageSearchPlaceholder: 'キーまたは値で検索...',
+    storageLoadFailed: 'ストレージの読み込みに失敗しました。',
+    urlPlaceholder: 'URLを入力 (例: https://flutter.dev)',
+    goTooltip: '移動',
+    backTooltip: '戻る',
+    forwardTooltip: '進む',
+    reloadTooltip: '再読み込み',
+    pageInfoTitle: 'ページ・環境情報',
+    pageTitleLabel: 'タイトル',
+    pageUrlLabel: 'URL',
+    readyStateLabel: '読み込み状態',
+    viewportLabel: 'ビューポート',
+    domNodesLabel: 'DOMノード数',
+    loadTimeLabel: '読み込み時間',
+    userAgentLabel: 'User Agent',
   );
 
   /// Spanish localization
@@ -235,6 +375,34 @@ class InAppWebViewInspectorLocalizations {
     searchTooltip: 'Buscar',
     treeViewLabel: 'Árbol',
     rawViewLabel: 'Texto',
+    tabConsole: 'Consola',
+    tabStorage: 'Almacen.',
+    tabInfo: 'Info',
+    refreshTooltip: 'Actualizar',
+    addEntryTooltip: 'Añadir',
+    clearAllTooltip: 'Borrar todo',
+    editTooltip: 'Editar',
+    deleteTooltip: 'Eliminar',
+    keyPlaceholder: 'Clave',
+    valuePlaceholder: 'Valor',
+    save: 'Guardar',
+    cancel: 'Cancelar',
+    noStorageEntries: 'No hay entradas.',
+    storageSearchPlaceholder: 'Filtrar por clave o valor...',
+    storageLoadFailed: 'Error al cargar almacenamiento.',
+    urlPlaceholder: 'Ingrese URL (ej. https://flutter.dev)',
+    goTooltip: 'Ir',
+    backTooltip: 'Atrás',
+    forwardTooltip: 'Adelante',
+    reloadTooltip: 'Recargar',
+    pageInfoTitle: 'Página y Entorno',
+    pageTitleLabel: 'Título',
+    pageUrlLabel: 'URL',
+    readyStateLabel: 'Estado',
+    viewportLabel: 'Viewport',
+    domNodesLabel: 'Nodos DOM',
+    loadTimeLabel: 'Carga',
+    userAgentLabel: 'User Agent',
   );
 
   /// French localization
@@ -272,6 +440,34 @@ class InAppWebViewInspectorLocalizations {
     searchTooltip: 'Rechercher',
     treeViewLabel: 'Arbre',
     rawViewLabel: 'Brut',
+    tabConsole: 'Console',
+    tabStorage: 'Stockage',
+    tabInfo: 'Info',
+    refreshTooltip: 'Actualiser',
+    addEntryTooltip: 'Ajouter',
+    clearAllTooltip: 'Tout effacer',
+    editTooltip: 'Modifier',
+    deleteTooltip: 'Supprimer',
+    keyPlaceholder: 'Clé',
+    valuePlaceholder: 'Valeur',
+    save: 'Enregistrer',
+    cancel: 'Annuler',
+    noStorageEntries: 'Aucune entrée.',
+    storageSearchPlaceholder: 'Filtrer par clé ou valeur...',
+    storageLoadFailed: 'Échec du chargement du stockage.',
+    urlPlaceholder: 'URL (ex. https://flutter.dev)',
+    goTooltip: 'Aller',
+    backTooltip: 'Retour',
+    forwardTooltip: 'Avancer',
+    reloadTooltip: 'Recharger',
+    pageInfoTitle: 'Page et Environnement',
+    pageTitleLabel: 'Titre',
+    pageUrlLabel: 'URL',
+    readyStateLabel: 'État',
+    viewportLabel: 'Viewport',
+    domNodesLabel: 'Nœuds DOM',
+    loadTimeLabel: 'Temps',
+    userAgentLabel: 'User Agent',
   );
 
   /// German localization
@@ -309,6 +505,34 @@ class InAppWebViewInspectorLocalizations {
     searchTooltip: 'Suchen',
     treeViewLabel: 'Baum',
     rawViewLabel: 'Roh',
+    tabConsole: 'Konsole',
+    tabStorage: 'Speicher',
+    tabInfo: 'Info',
+    refreshTooltip: 'Aktualisieren',
+    addEntryTooltip: 'Hinzufügen',
+    clearAllTooltip: 'Alle löschen',
+    editTooltip: 'Bearbeiten',
+    deleteTooltip: 'Löschen',
+    keyPlaceholder: 'Schlüssel',
+    valuePlaceholder: 'Wert',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    noStorageEntries: 'Keine Einträge.',
+    storageSearchPlaceholder: 'Nach Schlüssel/Wert filtern...',
+    storageLoadFailed: 'Speicher konnte nicht geladen werden.',
+    urlPlaceholder: 'URL eingeben (z. B. https://flutter.dev)',
+    goTooltip: 'Öffnen',
+    backTooltip: 'Zurück',
+    forwardTooltip: 'Vorwärts',
+    reloadTooltip: 'Neu laden',
+    pageInfoTitle: 'Seite & Umgebung',
+    pageTitleLabel: 'Titel',
+    pageUrlLabel: 'URL',
+    readyStateLabel: 'Status',
+    viewportLabel: 'Viewport',
+    domNodesLabel: 'DOM-Knoten',
+    loadTimeLabel: 'Ladezeit',
+    userAgentLabel: 'User Agent',
   );
 
   /// Chinese Simplified localization
@@ -346,6 +570,34 @@ class InAppWebViewInspectorLocalizations {
     searchTooltip: '搜索',
     treeViewLabel: '树形',
     rawViewLabel: '原文',
+    tabConsole: '控制台',
+    tabStorage: '存储',
+    tabInfo: '信息',
+    refreshTooltip: '刷新',
+    addEntryTooltip: '新增项',
+    clearAllTooltip: '全部清空',
+    editTooltip: '编辑',
+    deleteTooltip: '删除',
+    keyPlaceholder: '键',
+    valuePlaceholder: '值',
+    save: '保存',
+    cancel: '取消',
+    noStorageEntries: '暂无数据项。',
+    storageSearchPlaceholder: '按键或值筛选...',
+    storageLoadFailed: '加载存储失败。',
+    urlPlaceholder: '输入 URL (例如 https://flutter.dev)',
+    goTooltip: '前往',
+    backTooltip: '后退',
+    forwardTooltip: '前进',
+    reloadTooltip: '重新加载',
+    pageInfoTitle: '页面与环境信息',
+    pageTitleLabel: '标题',
+    pageUrlLabel: 'URL',
+    readyStateLabel: '加载状态',
+    viewportLabel: '视口',
+    domNodesLabel: 'DOM 节点',
+    loadTimeLabel: '加载耗时',
+    userAgentLabel: 'User Agent',
   );
 
   /// Portuguese localization
@@ -383,6 +635,34 @@ class InAppWebViewInspectorLocalizations {
     searchTooltip: 'Buscar',
     treeViewLabel: 'Árvore',
     rawViewLabel: 'Bruto',
+    tabConsole: 'Console',
+    tabStorage: 'Storage',
+    tabInfo: 'Info',
+    refreshTooltip: 'Atualizar',
+    addEntryTooltip: 'Adicionar',
+    clearAllTooltip: 'Limpar tudo',
+    editTooltip: 'Editar',
+    deleteTooltip: 'Excluir',
+    keyPlaceholder: 'Chave',
+    valuePlaceholder: 'Valor',
+    save: 'Salvar',
+    cancel: 'Cancelar',
+    noStorageEntries: 'Nenhuma entrada.',
+    storageSearchPlaceholder: 'Filtrar por chave ou valor...',
+    storageLoadFailed: 'Falha ao carregar storage.',
+    urlPlaceholder: 'Digite a URL (ex. https://flutter.dev)',
+    goTooltip: 'Ir',
+    backTooltip: 'Voltar',
+    forwardTooltip: 'Avançar',
+    reloadTooltip: 'Recarregar',
+    pageInfoTitle: 'Página e Ambiente',
+    pageTitleLabel: 'Título',
+    pageUrlLabel: 'URL',
+    readyStateLabel: 'Estado',
+    viewportLabel: 'Viewport',
+    domNodesLabel: 'Nós DOM',
+    loadTimeLabel: 'Carregamento',
+    userAgentLabel: 'User Agent',
   );
 
   /// Get localization by language code or BCP-47 locale tag (e.g., `ko`, `ko_KR`, `ko-KR`, `zh-Hans-CN`).

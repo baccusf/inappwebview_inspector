@@ -287,9 +287,14 @@ InAppWebViewInspector.initializeProduction(
 );
 ```
 
-### テーマと埋め込みパネル (`InAppWebViewInspectorPanel`)
+### テーマ・DevToolsタブ・埋め込みパネル (`InAppWebViewInspectorPanel`)
 
-`InAppWebViewInspectorTheme.dark` / `light`（または `copyWith`）で見た目をカスタマイズでき、`InAppWebViewInspectorPanel` をボトムシート・デバッグ画面・`flutter_inspector_kit` の `customTab` などにそのまま埋め込めます：
+`InAppWebViewInspectorTheme.dark` / `light`（または `copyWith`）で見た目をカスタマイズでき、`InAppWebViewInspectorPanel` をボトムシート・デバッグ画面・`flutter_inspector_kit` の `customTab` などにそのまま埋め込めます。
+
+フローティングオーバーレイ（`InAppWebViewInspectorWidget`）と埋め込みパネル（`InAppWebViewInspectorPanel`）の両方で3つの DevTools タブを利用できます：
+- **Console（コンソール）**: レベルフィルター、キーワード検索、ブックマーク、コピー、スクリプト履歴、JSON Tree ビューアー
+- **Storage（ストレージ）**: `localStorage`、`sessionStorage`、`Cookies` の一覧表示・検索・コピー・追加・編集・削除・一括クリア（JSON 値はツリー表示対応）
+- **Info（情報）**: 戻る/進む/再読み込み、URL 入力移動、ページ・環境メタ情報（タイトル、URL、読み込み状態、ビューポート/DPR、DOM ノード数、読み込み時間、User Agent）
 
 ```dart
 // ダーク / ライト / カスタムテーマ
@@ -298,7 +303,9 @@ InAppWebViewInspector.initializeDevelopment(
 );
 
 // ボトムシートや flutter_inspector_kit の customTab に直接埋め込み
-const InAppWebViewInspectorPanel();
+const InAppWebViewInspectorPanel(
+  initialTab: InAppWebViewInspectorTab.console, // .storage / .info 指定可能
+);
 ```
 
 ### 高度なカスタム設定
