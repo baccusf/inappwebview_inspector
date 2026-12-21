@@ -293,9 +293,14 @@ if (!kReleaseMode) {
 }
 ```
 
-### 테마 및 임베드 패널 (`InAppWebViewInspectorPanel`)
+### 테마, DevTools 탭 및 임베드 패널 (`InAppWebViewInspectorPanel`)
 
-`InAppWebViewInspectorTheme.dark` / `light`(또는 `copyWith`)로 테마를 커스터마이징하고, 바텀시트·전용 디버그 화면·`flutter_inspector_kit`의 `customTab` 등에 `InAppWebViewInspectorPanel`을 바로 임베드할 수 있습니다:
+`InAppWebViewInspectorTheme.dark` / `light`(또는 `copyWith`)로 테마를 커스터마이징하고, 바텀시트·전용 디버그 화면·`flutter_inspector_kit`의 `customTab` 등에 `InAppWebViewInspectorPanel`을 바로 임베드할 수 있습니다.
+
+플로팅 오버레이(`InAppWebViewInspectorWidget`)와 임베드 패널(`InAppWebViewInspectorPanel`) 모두 3개의 DevTools 탭을 기본 제공합니다:
+- **Console(콘솔)**: 레벨 필터(`전체`, `LOG`, `WARN`, `ERR`, `DBG`), 키워드 검색, 북마크, 복사, 스크립트 히스토리, 접이식 JSON Tree 뷰어
+- **Storage(스토리지)**: `localStorage`, `sessionStorage`, `Cookies` 조회·검색·복사·추가·수정·삭제·전체 삭제 (JSON 값은 인라인 트리 뷰어 지원)
+- **Info(정보)**: 뒤로/앞으로/새로고침, URL 직접 이동(`Go`) 및 페이지·환경 정보(`제목`, `URL`, `로드 상태`, `뷰포트/DPR`, `DOM 노드 수`, `로드 시간`, `User Agent`)
 
 ```dart
 // 다크 / 라이트 / 커스텀 테마 설정
@@ -304,7 +309,9 @@ InAppWebViewInspector.initializeDevelopment(
 );
 
 // 바텀시트 또는 flutter_inspector_kit customTab에 직접 임베드
-const InAppWebViewInspectorPanel();
+const InAppWebViewInspectorPanel(
+  initialTab: InAppWebViewInspectorTab.console, // .storage / .info 지정 가능
+);
 ```
 
 ### 고급 사용자 정의 구성

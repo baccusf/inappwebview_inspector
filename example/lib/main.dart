@@ -189,6 +189,13 @@ class _WebViewExampleState extends State<WebViewExample> {
           ),
           const SizedBox(height: 10),
           FloatingActionButton.small(
+            onPressed: _seedSampleStorage,
+            tooltip: 'Seed Sample Storage & Cookies',
+            heroTag: 'storage',
+            child: const Icon(Icons.storage),
+          ),
+          const SizedBox(height: 10),
+          FloatingActionButton.small(
             onPressed: _addTestLogs,
             tooltip: 'Add Test Console Logs',
             heroTag: 'logs',
@@ -338,6 +345,16 @@ class _WebViewExampleState extends State<WebViewExample> {
     );
   }
 
+  void _seedSampleStorage() {
+    InAppWebViewInspector.instance.executeScript('''
+      localStorage.setItem("demo_theme", "dark");
+      localStorage.setItem("demo_user", JSON.stringify({ id: 7, name: "Ada", roles: ["admin", "qa"] }));
+      sessionStorage.setItem("session_step", "checkout");
+      document.cookie = "inspector_demo=enabled; path=/";
+      "Seeded sample localStorage, sessionStorage, and cookie entries";
+    ''');
+  }
+
   void _addTestLogs() {
     // Add sample logs including structured JSON to showcase JSON Tree Viewer
     final testMessages = [
@@ -409,10 +426,14 @@ class _WebViewExampleState extends State<WebViewExample> {
               ),
               SizedBox(height: 8),
               Text('1. Initialize inspector in main()'),
-              Text('2. Tap the bug icon - UI auto-appears!'),
-              Text('3. No manual Widget placement needed'),
-              Text('4. Inspector automatically injects overlay UI'),
-              Text('5. Try the pre-loaded scripts in history'),
+              Text(
+                  '2. Tap the bug icon for overlay or sheet icon for embedded panel'),
+              Text(
+                  '3. Switch between Console, Storage, and Info DevTools tabs'),
+              Text(
+                  '4. Use the storage FAB to seed localStorage, sessionStorage & cookies'),
+              Text(
+                  '5. Try JSON Tree view, filters, bookmarks, and URL navigation'),
               SizedBox(height: 16),
               Text(
                 '⚙️ Implementation Details:',
