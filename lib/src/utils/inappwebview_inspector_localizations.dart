@@ -78,6 +78,10 @@ class InAppWebViewInspectorLocalizations {
   final String responseHeadersLabel;
   final String responseBodyLabel;
   final String clearNetworkTooltip;
+  final String stopMonitoring;
+  final String autoStartLabel;
+  final String autoStartTooltip;
+  final String parseLargeJsonLabel;
 
   const InAppWebViewInspectorLocalizations({
     required this.activeWebView,
@@ -157,6 +161,11 @@ class InAppWebViewInspectorLocalizations {
     this.responseHeadersLabel = 'Response Headers',
     this.responseBodyLabel = 'Response Body',
     this.clearNetworkTooltip = 'Clear Network',
+    this.stopMonitoring = 'Stop',
+    this.autoStartLabel = 'Auto-start',
+    this.autoStartTooltip =
+        'Auto-start network monitoring on new WebViews & navigation',
+    this.parseLargeJsonLabel = 'Parse JSON',
   });
 
   /// Format usage count for display in history list.
@@ -258,6 +267,11 @@ class InAppWebViewInspectorLocalizations {
     responseHeadersLabel: 'Response Headers',
     responseBodyLabel: 'Response Body',
     clearNetworkTooltip: 'Clear Network',
+    stopMonitoring: 'Stop',
+    autoStartLabel: 'Auto-start',
+    autoStartTooltip:
+        'Auto-start network monitoring on new WebViews & navigation',
+    parseLargeJsonLabel: 'Parse JSON',
   );
 
   /// Korean localization
@@ -340,6 +354,10 @@ class InAppWebViewInspectorLocalizations {
     responseHeadersLabel: '응답 헤더',
     responseBodyLabel: '응답 본문',
     clearNetworkTooltip: '네트워크 지우기',
+    stopMonitoring: '정지',
+    autoStartLabel: '자동 시작',
+    autoStartTooltip: '새 웹뷰 및 페이지 이동 시 네트워크 모니터링 자동 시작',
+    parseLargeJsonLabel: 'JSON 펼치기',
   );
 
   /// Japanese localization
@@ -422,6 +440,10 @@ class InAppWebViewInspectorLocalizations {
     responseHeadersLabel: 'レスポンスヘッダー',
     responseBodyLabel: 'レスポンスボディ',
     clearNetworkTooltip: 'ネットワークをクリア',
+    stopMonitoring: '停止',
+    autoStartLabel: '自動開始',
+    autoStartTooltip: '新しいWebViewやページ遷移時にネットワーク監視を自動開始',
+    parseLargeJsonLabel: 'JSONを展開',
   );
 
   /// Spanish localization
@@ -504,6 +526,11 @@ class InAppWebViewInspectorLocalizations {
     responseHeadersLabel: 'Encabezados de respuesta',
     responseBodyLabel: 'Cuerpo de respuesta',
     clearNetworkTooltip: 'Limpiar red',
+    stopMonitoring: 'Detener',
+    autoStartLabel: 'Auto-inicio',
+    autoStartTooltip:
+        'Iniciar monitoreo automáticamente en nuevas WebViews y navegaciones',
+    parseLargeJsonLabel: 'Analizar JSON',
   );
 
   /// French localization
@@ -586,6 +613,11 @@ class InAppWebViewInspectorLocalizations {
     responseHeadersLabel: 'En-têtes de réponse',
     responseBodyLabel: 'Corps de réponse',
     clearNetworkTooltip: 'Effacer le réseau',
+    stopMonitoring: 'Arrêter',
+    autoStartLabel: 'Auto',
+    autoStartTooltip:
+        'Démarrer automatiquement la surveillance sur les nouvelles WebViews',
+    parseLargeJsonLabel: 'Analyser JSON',
   );
 
   /// German localization
@@ -668,6 +700,11 @@ class InAppWebViewInspectorLocalizations {
     responseHeadersLabel: 'Antwort-Header',
     responseBodyLabel: 'Antwort-Body',
     clearNetworkTooltip: 'Netzwerk leeren',
+    stopMonitoring: 'Stoppen',
+    autoStartLabel: 'Auto-Start',
+    autoStartTooltip:
+        'Netzwerküberwachung bei neuen WebViews & Navigation automatisch starten',
+    parseLargeJsonLabel: 'JSON parsen',
   );
 
   /// Chinese Simplified localization
@@ -749,6 +786,10 @@ class InAppWebViewInspectorLocalizations {
     responseHeadersLabel: '响应头',
     responseBodyLabel: '响应体',
     clearNetworkTooltip: '清空网络记录',
+    stopMonitoring: '停止',
+    autoStartLabel: '自动开启',
+    autoStartTooltip: '新建 WebView 和页面跳转时自动开启网络监控',
+    parseLargeJsonLabel: '解析 JSON',
   );
 
   /// Portuguese localization
@@ -831,11 +872,17 @@ class InAppWebViewInspectorLocalizations {
     responseHeadersLabel: 'Cabeçalhos da resposta',
     responseBodyLabel: 'Corpo da resposta',
     clearNetworkTooltip: 'Limpar rede',
+    stopMonitoring: 'Parar',
+    autoStartLabel: 'Auto-iniciar',
+    autoStartTooltip:
+        'Iniciar monitoramento automaticamente em novas WebViews e navegações',
+    parseLargeJsonLabel: 'Analisar JSON',
   );
 
   /// Get localization by language code or BCP-47 locale tag (e.g., `ko`, `ko_KR`, `ko-KR`, `zh-Hans-CN`).
   static InAppWebViewInspectorLocalizations getByLanguageCode(
-      String languageCode) {
+    String languageCode,
+  ) {
     final primarySubtag =
         languageCode.trim().toLowerCase().split(RegExp(r'[-_]')).first;
 

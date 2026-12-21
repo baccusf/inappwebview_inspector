@@ -3,6 +3,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../core/inappwebview_inspector_factory.dart';
 import '../core/inappwebview_inspector_interface.dart';
 import '../utils/inappwebview_inspector_constants.dart';
@@ -114,8 +115,9 @@ class _InAppWebViewInspectorWidgetState
   @override
   void initState() {
     super.initState();
-    _isManualWidget =
-        !InAppWebViewInspectorOverlayManager.isOverlayManagedKey(widget.key);
+    _isManualWidget = !InAppWebViewInspectorOverlayManager.isOverlayManagedKey(
+      widget.key,
+    );
     if (_isManualWidget) {
       InAppWebViewInspectorOverlayManager.registerManualWidget();
     }
@@ -166,8 +168,9 @@ class _InAppWebViewInspectorWidgetState
       }
     });
 
-    _visibilitySubscription =
-        _inspector.isInspectorVisibleStream.listen((visible) {
+    _visibilitySubscription = _inspector.isInspectorVisibleStream.listen((
+      visible,
+    ) {
       if (mounted) {
         setState(() {
           _isInspectorVisible = visible;
@@ -245,12 +248,16 @@ class _InAppWebViewInspectorWidgetState
       SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final safeAreaSize =
-                Size(constraints.maxWidth, constraints.maxHeight);
+            final safeAreaSize = Size(
+              constraints.maxWidth,
+              constraints.maxHeight,
+            );
             _safeAreaSize = safeAreaSize;
 
-            final targetSize =
-                _sizeMode.getSize(safeAreaSize, constraints.maxWidth);
+            final targetSize = _sizeMode.getSize(
+              safeAreaSize,
+              constraints.maxWidth,
+            );
             final targetPosition =
                 _sizeMode == InAppWebViewInspectorSizeMode.maximized
                     ? Offset.zero
@@ -316,65 +323,62 @@ class _InAppWebViewInspectorWidgetState
                   child: SizedBox(
                     width: targetSize.width,
                     height: targetSize.height,
-                    child: GestureDetector(
-                      onPanStart: (_) {
-                        setState(() {
-                          _isDragging = true;
-                        });
-                        _panelKey.currentState?.dismissPopups();
-                        FocusScope.of(context).unfocus();
-                      },
-                      onPanUpdate: (details) {
-                        if (_isDragging) {
-                          setState(() {
-                            _position = _clampPosition(
-                              _position + details.delta,
-                              targetSize,
-                              safeAreaSize,
-                            );
-                          });
-                        }
-                      },
-                      onPanEnd: (_) {
-                        setState(() {
-                          _isDragging = false;
-                        });
-                      },
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          FocusScope.of(context).unfocus();
-                        },
-                        child: Container(
-                          width: targetSize.width,
-                          height: targetSize.height,
-                          decoration: BoxDecoration(
-                            color:
-                                theme.surface.withValues(alpha: theme.opacity),
-                            borderRadius:
-                                BorderRadius.circular(theme.borderRadius),
-                            border: Border.all(color: theme.border, width: 1),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.32),
-                                blurRadius: 20,
-                                offset: const Offset(0, 8),
-                              ),
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.14),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                    child: PointerInterceptor(
+                      child: Container(
+                        width: targetSize.width,
+                        height: targetSize.height,
+                        decoration: BoxDecoration(
+                          color: theme.surface.withValues(alpha: theme.opacity),
+                          borderRadius:
+                              BorderRadius.circular(theme.borderRadius),
+                          border: Border.all(color: theme.border, width: 1),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.32),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
+                            ),
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.14),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            theme.borderRadius - 1,
                           ),
-                          child: ClipRRect(
-                            borderRadius:
-                                BorderRadius.circular(theme.borderRadius - 1),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: Column(
-                                children: [
-                                  InAppWebViewInspectorHeaderWidget(
+                          child: Material(
+                            color: Colors.transparent,
+                            child: Column(
+                              children: [
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onPanStart: (_) {
+                                    setState(() {
+                                      _isDragging = true;
+                                    });
+                                    _panelKey.currentState?.dismissPopups();
+                                    FocusScope.of(context).unfocus();
+                                  },
+                                  onPanUpdate: (details) {
+                                    if (_isDragging) {
+                                      setState(() {
+                                        _position = _clampPosition(
+                                          _position + details.delta,
+                                          targetSize,
+                                          safeAreaSize,
+                                        );
+                                      });
+                                    }
+                                  },
+                                  onPanEnd: (_) {
+                                    setState(() {
+                                      _isDragging = false;
+                                    });
+                                  },
+                                  child: InAppWebViewInspectorHeaderWidget(
                                     currentSizeMode: _sizeMode,
                                     localizations: _config.localizations,
                                     theme: theme,
@@ -389,18 +393,31 @@ class _InAppWebViewInspectorWidgetState
                                     ),
                                     onClose: _inspector.hideInspector,
                                   ),
-                                  Expanded(
-                                    child: InAppWebViewInspectorPanel(
-                                      key: _panelKey,
-                                      inspector: _inspector,
-                                      config: _config,
-                                      theme: theme,
-                                      isDragging: _isDragging,
-                                      showSurfaceBackground: false,
+                                ),
+                                Expanded(
+                                  child: Listener(
+                                    behavior: HitTestBehavior.opaque,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        FocusScope.of(context).unfocus();
+                                      },
+                                      onVerticalDragStart: (_) {},
+                                      onHorizontalDragStart: (_) {},
+                                      child: RepaintBoundary(
+                                        child: InAppWebViewInspectorPanel(
+                                          key: _panelKey,
+                                          inspector: _inspector,
+                                          config: _config,
+                                          theme: theme,
+                                          isDragging: _isDragging,
+                                          showSurfaceBackground: false,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),

@@ -14,8 +14,9 @@ class InAppWebViewInspector {
       GlobalKey<NavigatorState>();
 
   /// Weak-reference mapping from controller instance to registered WebView ID
-  static final Expando<String> _controllerIds =
-      Expando<String>('inappwebview_inspector_controller_id');
+  static final Expando<String> _controllerIds = Expando<String>(
+    'inappwebview_inspector_controller_id',
+  );
 
   /// Counter for auto-generated WebView IDs
   static int _autoWebViewCounter = 0;
@@ -73,7 +74,8 @@ class InAppWebViewInspector {
 
     InAppWebViewInspectorFactory.initialize(config: config);
     InAppWebViewInspectorService.register(
-        InAppWebViewInspectorFactory.getInstance());
+      InAppWebViewInspectorFactory.getInstance(),
+    );
 
     // Register NavigatorKey for optimal context access
     InAppWebViewInspectorOverlayManager.registerNavigatorKey(_navigatorKey);
@@ -83,7 +85,8 @@ class InAppWebViewInspector {
   static void initializeWithConfig(InAppWebViewInspectorConfig config) {
     InAppWebViewInspectorFactory.initialize(config: config);
     InAppWebViewInspectorService.register(
-        InAppWebViewInspectorFactory.getInstance());
+      InAppWebViewInspectorFactory.getInstance(),
+    );
 
     // Register NavigatorKey for optimal context access
     InAppWebViewInspectorOverlayManager.registerNavigatorKey(_navigatorKey);
@@ -150,8 +153,9 @@ class InAppWebViewInspector {
   static bool get isInitialized => InAppWebViewInspectorService.isRegistered;
 
   /// Auto-initialize if not already initialized (for lazy loading)
-  static InAppWebViewInspectorInterface getOrInitialize(
-      {bool debugMode = false}) {
+  static InAppWebViewInspectorInterface getOrInitialize({
+    bool debugMode = false,
+  }) {
     if (!isInitialized) {
       initialize(debugMode: debugMode);
     }
@@ -174,7 +178,10 @@ class InAppWebViewInspector {
 
   /// Register a WebView for inspection
   static void registerWebView(
-      String id, InAppWebViewController controller, String url) {
+    String id,
+    InAppWebViewController controller,
+    String url,
+  ) {
     if (!isInitialized) {
       return;
     }
@@ -251,6 +258,24 @@ class InAppWebViewInspector {
       return;
     }
     instance.addConsoleLog(webViewId, consoleMessage);
+  }
+
+  /// Add multiple console logs in a single batch (single stream emission)
+  static void addConsoleLogs(String webViewId, List<ConsoleMessage> messages) {
+    if (!isInitialized) {
+      return;
+    }
+    instance.addConsoleLogs(webViewId, messages);
+  }
+
+  /// Add multiple custom console logs in a single batch (single stream emission)
+  static void addCustomConsoleLogs(
+    List<InAppWebViewInspectorConsoleMessage> messages,
+  ) {
+    if (!isInitialized) {
+      return;
+    }
+    instance.addCustomConsoleLogs(messages);
   }
 
   /// Set WebView visibility
@@ -349,6 +374,28 @@ class InAppWebViewInspector {
       return false;
     }
     return instance.enableNetworkMonitoringForWebView(webViewId);
+  }
+
+  /// Disable `fetch`/`XHR` network monitoring and restore original browser
+  /// APIs on [webViewId], preserving existing captured logs.
+  static Future<bool> disableNetworkMonitoring(String webViewId) async {
+    if (!isInitialized) {
+      return false;
+    }
+    return instance.disableNetworkMonitoringForWebView(webViewId);
+  }
+
+  /// Whether newly registered WebViews and navigations automatically start
+  /// network monitoring.
+  static bool get isNetworkAutoStartEnabled =>
+      isInitialized ? instance.isNetworkAutoStartEnabled : false;
+
+  /// Updates the runtime auto-start setting for WebView network monitoring.
+  static void setNetworkAutoStart(bool enabled) {
+    if (!isInitialized) {
+      return;
+    }
+    instance.setNetworkAutoStart(enabled);
   }
 
   /// Clear all captured network request logs.

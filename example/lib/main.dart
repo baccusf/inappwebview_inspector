@@ -315,10 +315,15 @@ class _WebViewExampleState extends State<WebViewExample> {
     final existingLogs = InAppWebViewInspector.isInitialized
         ? InAppWebViewInspector.instance.consoleLogs
         : const <InAppWebViewInspectorConsoleMessage>[];
+    final existingNetworkLogs = InAppWebViewInspector.isInitialized
+        ? InAppWebViewInspector.instance.networkLogs
+        : const <InAppWebViewInspectorNetworkLog>[];
+    final wasAutoStart = InAppWebViewInspector.isNetworkAutoStartEnabled;
 
     InAppWebViewInspector.initializeDevelopment(
       enableScriptHistory: true,
       maxScriptHistoryCount: 25,
+      enableNetworkMonitoring: wasAutoStart,
       localizations: InAppWebViewInspectorLocalizations.english,
       theme: _useLightTheme
           ? InAppWebViewInspectorTheme.light
@@ -330,8 +335,13 @@ class _WebViewExampleState extends State<WebViewExample> {
         url: _currentUrl,
       );
     }
-    for (final log in existingLogs.reversed) {
-      InAppWebViewInspector.instance.addCustomConsoleLog(log);
+    if (existingLogs.isNotEmpty) {
+      InAppWebViewInspector.addCustomConsoleLogs(
+        existingLogs.reversed.toList(),
+      );
+    }
+    for (final netLog in existingNetworkLogs.reversed) {
+      InAppWebViewInspector.instance.addNetworkLog(netLog);
     }
     if (wasVisible) {
       InAppWebViewInspector.show();
