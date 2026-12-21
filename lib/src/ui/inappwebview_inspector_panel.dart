@@ -15,6 +15,7 @@ import 'inappwebview_inspector_console_output.dart';
 import 'inappwebview_inspector_focus_controller.dart';
 import 'inappwebview_inspector_history_popup.dart';
 import 'inappwebview_inspector_info_tab.dart';
+import 'inappwebview_inspector_localization_wrapper.dart';
 import 'inappwebview_inspector_network_tab.dart';
 import 'inappwebview_inspector_script_history_controller.dart';
 import 'inappwebview_inspector_storage_tab.dart';
@@ -413,37 +414,44 @@ class InAppWebViewInspectorPanelState
         .length;
     final networkErrorCount = _networkLogs.where((log) => log.isError).length;
 
-    return Container(
-      color: widget.showSurfaceBackground ? theme.surface : Colors.transparent,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final panelSize = Size(constraints.maxWidth, constraints.maxHeight);
+    return ensureInspectorLocalizations(
+      context,
+      Material(
+        color:
+            widget.showSurfaceBackground ? theme.surface : Colors.transparent,
+        type: widget.showSurfaceBackground
+            ? MaterialType.canvas
+            : MaterialType.transparency,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final panelSize = Size(constraints.maxWidth, constraints.maxHeight);
 
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Column(
-                children: [
-                  InAppWebViewInspectorWebViewSelector(
-                    activeWebViewId: _activeWebViewId,
-                    webViews: _webViews,
-                    isDropdownOpen: _isDropdownOpen,
-                    isDragging: widget.isDragging,
-                    onToggleDropdown: _toggleCustomDropdown,
-                    localizations: _localizations,
-                    theme: theme,
-                  ),
-                  _buildTabBar(theme, errorCount, networkErrorCount),
-                  ..._buildActiveTabBody(context, theme),
-                ],
-              ),
-              if (_isHistoryPopupOpen &&
-                  _activeTab == InAppWebViewInspectorTab.console)
-                _buildHistoryPopup(panelSize, theme),
-              if (_isDropdownOpen) _buildDropdown(panelSize, theme),
-            ],
-          );
-        },
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Column(
+                  children: [
+                    InAppWebViewInspectorWebViewSelector(
+                      activeWebViewId: _activeWebViewId,
+                      webViews: _webViews,
+                      isDropdownOpen: _isDropdownOpen,
+                      isDragging: widget.isDragging,
+                      onToggleDropdown: _toggleCustomDropdown,
+                      localizations: _localizations,
+                      theme: theme,
+                    ),
+                    _buildTabBar(theme, errorCount, networkErrorCount),
+                    ..._buildActiveTabBody(context, theme),
+                  ],
+                ),
+                if (_isHistoryPopupOpen &&
+                    _activeTab == InAppWebViewInspectorTab.console)
+                  _buildHistoryPopup(panelSize, theme),
+                if (_isDropdownOpen) _buildDropdown(panelSize, theme),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

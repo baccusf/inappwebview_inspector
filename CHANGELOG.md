@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-21
+
+### 🐛 Bug Fixes
+
+- **Fixed `No MaterialLocalizations found.` in Flutter 3.50+ `package:material_ui` (and `CupertinoApp` / `WidgetsApp`) Host Apps**:
+  - Added `ensureInspectorLocalizations(context, child)` helper in `inappwebview_inspector_localization_wrapper.dart` to supply missing SDK `MaterialLocalizations` and `CupertinoLocalizations` delegates via `Localizations.override` (supporting any host locale including non-English locales such as `ko` / `ja`) or standalone `Localizations` when no ancestor `Localizations` widget exists.
+  - Applied the wrapper across `InAppWebViewInspectorWidget`, `InAppWebViewInspectorPanel` (along with an SDK `Material` ancestor for standalone embedding), `InAppWebViewInspectorFloatingButton`, and root `OverlayEntry` injection in `InAppWebViewInspectorOverlayManager`.
+  - Preserves `flutter: >=3.27.0` compatibility while supporting both legacy `package:flutter/material.dart` apps and Flutter 3.50+ `package:material_ui/material_ui.dart` apps.
+  - Added widget tests in `test/material_localizations_compat_test.dart` covering `WidgetsApp` (including non-English locale), bare `Directionality` + `Overlay` + `MediaQuery`, standalone panel, and floating button.
+
+---
+
 ## [1.0.0] - 2026-12-21
 
 ### ✨ Major Features — Modern Flutter WebView DevTools Suite
