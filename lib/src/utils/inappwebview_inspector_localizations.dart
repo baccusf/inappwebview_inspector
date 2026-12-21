@@ -35,6 +35,7 @@ class InAppWebViewInspectorLocalizations {
   final String treeViewLabel;
   final String rawViewLabel;
   final String tabConsole;
+  final String tabNetwork;
   final String tabStorage;
   final String tabInfo;
   final String refreshTooltip;
@@ -62,6 +63,21 @@ class InAppWebViewInspectorLocalizations {
   final String domNodesLabel;
   final String loadTimeLabel;
   final String userAgentLabel;
+  final String networkMonitoringDisabledTitle;
+  final String networkMonitoringDisabledDescription;
+  final String startMonitoring;
+  final String monitoringActive;
+  final String noNetworkLogs;
+  final String noMatchingRequests;
+  final String networkSearchPlaceholder;
+  final String copyCurlTooltip;
+  final String slowBadge;
+  final String failedRequestsSummary;
+  final String requestHeadersLabel;
+  final String requestBodyLabel;
+  final String responseHeadersLabel;
+  final String responseBodyLabel;
+  final String clearNetworkTooltip;
 
   const InAppWebViewInspectorLocalizations({
     required this.activeWebView,
@@ -97,6 +113,7 @@ class InAppWebViewInspectorLocalizations {
     this.treeViewLabel = 'Tree',
     this.rawViewLabel = 'Raw',
     this.tabConsole = 'Console',
+    this.tabNetwork = 'Network',
     this.tabStorage = 'Storage',
     this.tabInfo = 'Info',
     this.refreshTooltip = 'Refresh',
@@ -124,6 +141,22 @@ class InAppWebViewInspectorLocalizations {
     this.domNodesLabel = 'DOM Nodes',
     this.loadTimeLabel = 'Load Time',
     this.userAgentLabel = 'User Agent',
+    this.networkMonitoringDisabledTitle = 'Network monitoring is off',
+    this.networkMonitoringDisabledDescription =
+        'Opt-in to capture fetch & XHR requests for this WebView.',
+    this.startMonitoring = 'Start Monitoring',
+    this.monitoringActive = 'Live',
+    this.noNetworkLogs = 'No network requests captured yet.',
+    this.noMatchingRequests = 'No matching requests.',
+    this.networkSearchPlaceholder = 'Filter by URL, method, or status...',
+    this.copyCurlTooltip = 'Copy cURL',
+    this.slowBadge = 'SLOW',
+    this.failedRequestsSummary = 'failed',
+    this.requestHeadersLabel = 'Request Headers',
+    this.requestBodyLabel = 'Request Body',
+    this.responseHeadersLabel = 'Response Headers',
+    this.responseBodyLabel = 'Response Body',
+    this.clearNetworkTooltip = 'Clear Network',
   });
 
   /// Format usage count for display in history list.
@@ -181,6 +214,7 @@ class InAppWebViewInspectorLocalizations {
     treeViewLabel: 'Tree',
     rawViewLabel: 'Raw',
     tabConsole: 'Console',
+    tabNetwork: 'Network',
     tabStorage: 'Storage',
     tabInfo: 'Info',
     refreshTooltip: 'Refresh',
@@ -208,6 +242,22 @@ class InAppWebViewInspectorLocalizations {
     domNodesLabel: 'DOM Nodes',
     loadTimeLabel: 'Load Time',
     userAgentLabel: 'User Agent',
+    networkMonitoringDisabledTitle: 'Network monitoring is off',
+    networkMonitoringDisabledDescription:
+        'Opt-in to capture fetch & XHR requests for this WebView.',
+    startMonitoring: 'Start Monitoring',
+    monitoringActive: 'Live',
+    noNetworkLogs: 'No network requests captured yet.',
+    noMatchingRequests: 'No matching requests.',
+    networkSearchPlaceholder: 'Filter by URL, method, or status...',
+    copyCurlTooltip: 'Copy cURL',
+    slowBadge: 'SLOW',
+    failedRequestsSummary: 'failed',
+    requestHeadersLabel: 'Request Headers',
+    requestBodyLabel: 'Request Body',
+    responseHeadersLabel: 'Response Headers',
+    responseBodyLabel: 'Response Body',
+    clearNetworkTooltip: 'Clear Network',
   );
 
   /// Korean localization
@@ -246,6 +296,7 @@ class InAppWebViewInspectorLocalizations {
     treeViewLabel: '트리',
     rawViewLabel: '원본',
     tabConsole: '콘솔',
+    tabNetwork: '네트워크',
     tabStorage: '스토리지',
     tabInfo: '정보',
     refreshTooltip: '새로고침',
@@ -273,6 +324,22 @@ class InAppWebViewInspectorLocalizations {
     domNodesLabel: 'DOM 노드',
     loadTimeLabel: '로드 시간',
     userAgentLabel: 'User Agent',
+    networkMonitoringDisabledTitle: '네트워크 모니터링이 꺼져 있습니다',
+    networkMonitoringDisabledDescription:
+        '활성화하면 이 웹뷰의 fetch / XHR 요청을 실시간으로 캡처합니다.',
+    startMonitoring: '모니터링 시작',
+    monitoringActive: '수집 중',
+    noNetworkLogs: '캡처된 네트워크 요청이 아직 없습니다.',
+    noMatchingRequests: '일치하는 요청이 없습니다.',
+    networkSearchPlaceholder: 'URL, 메서드 또는 상태로 검색...',
+    copyCurlTooltip: 'cURL 복사',
+    slowBadge: 'SLOW',
+    failedRequestsSummary: '실패',
+    requestHeadersLabel: '요청 헤더',
+    requestBodyLabel: '요청 본문',
+    responseHeadersLabel: '응답 헤더',
+    responseBodyLabel: '응답 본문',
+    clearNetworkTooltip: '네트워크 지우기',
   );
 
   /// Japanese localization
@@ -311,6 +378,7 @@ class InAppWebViewInspectorLocalizations {
     treeViewLabel: 'ツリー',
     rawViewLabel: 'Raw',
     tabConsole: 'コンソール',
+    tabNetwork: 'ネットワーク',
     tabStorage: 'ストレージ',
     tabInfo: '情報',
     refreshTooltip: '更新',
@@ -338,6 +406,22 @@ class InAppWebViewInspectorLocalizations {
     domNodesLabel: 'DOMノード数',
     loadTimeLabel: '読み込み時間',
     userAgentLabel: 'User Agent',
+    networkMonitoringDisabledTitle: 'ネットワーク監視はオフです',
+    networkMonitoringDisabledDescription:
+        '有効にすると、このWebViewの fetch / XHR リクエストをキャプチャします。',
+    startMonitoring: '監視を開始',
+    monitoringActive: '監視中',
+    noNetworkLogs: 'キャプチャされたリクエストはまだありません。',
+    noMatchingRequests: '一致するリクエストがありません。',
+    networkSearchPlaceholder: 'URL・メソッド・ステータスで検索...',
+    copyCurlTooltip: 'cURLをコピー',
+    slowBadge: 'SLOW',
+    failedRequestsSummary: 'エラー',
+    requestHeadersLabel: 'リクエストヘッダー',
+    requestBodyLabel: 'リクエストボディ',
+    responseHeadersLabel: 'レスポンスヘッダー',
+    responseBodyLabel: 'レスポンスボディ',
+    clearNetworkTooltip: 'ネットワークをクリア',
   );
 
   /// Spanish localization
@@ -376,6 +460,7 @@ class InAppWebViewInspectorLocalizations {
     treeViewLabel: 'Árbol',
     rawViewLabel: 'Texto',
     tabConsole: 'Consola',
+    tabNetwork: 'Red',
     tabStorage: 'Almacen.',
     tabInfo: 'Info',
     refreshTooltip: 'Actualizar',
@@ -403,6 +488,22 @@ class InAppWebViewInspectorLocalizations {
     domNodesLabel: 'Nodos DOM',
     loadTimeLabel: 'Carga',
     userAgentLabel: 'User Agent',
+    networkMonitoringDisabledTitle: 'Monitoreo de red desactivado',
+    networkMonitoringDisabledDescription:
+        'Activa para capturar peticiones fetch y XHR de este WebView.',
+    startMonitoring: 'Iniciar monitoreo',
+    monitoringActive: 'Activo',
+    noNetworkLogs: 'Aún no hay peticiones capturadas.',
+    noMatchingRequests: 'Sin peticiones coincidentes.',
+    networkSearchPlaceholder: 'Filtrar por URL, método o estado...',
+    copyCurlTooltip: 'Copiar cURL',
+    slowBadge: 'LENTO',
+    failedRequestsSummary: 'con error',
+    requestHeadersLabel: 'Encabezados de solicitud',
+    requestBodyLabel: 'Cuerpo de solicitud',
+    responseHeadersLabel: 'Encabezados de respuesta',
+    responseBodyLabel: 'Cuerpo de respuesta',
+    clearNetworkTooltip: 'Limpiar red',
   );
 
   /// French localization
@@ -441,6 +542,7 @@ class InAppWebViewInspectorLocalizations {
     treeViewLabel: 'Arbre',
     rawViewLabel: 'Brut',
     tabConsole: 'Console',
+    tabNetwork: 'Réseau',
     tabStorage: 'Stockage',
     tabInfo: 'Info',
     refreshTooltip: 'Actualiser',
@@ -468,6 +570,22 @@ class InAppWebViewInspectorLocalizations {
     domNodesLabel: 'Nœuds DOM',
     loadTimeLabel: 'Temps',
     userAgentLabel: 'User Agent',
+    networkMonitoringDisabledTitle: 'Surveillance réseau désactivée',
+    networkMonitoringDisabledDescription:
+        'Activez la capture des requêtes fetch et XHR pour cette WebView.',
+    startMonitoring: 'Activer',
+    monitoringActive: 'Actif',
+    noNetworkLogs: 'Aucune requête capturée.',
+    noMatchingRequests: 'Aucune requête correspondante.',
+    networkSearchPlaceholder: 'Filtrer par URL, méthode ou statut...',
+    copyCurlTooltip: 'Copier cURL',
+    slowBadge: 'LENT',
+    failedRequestsSummary: 'échecs',
+    requestHeadersLabel: 'En-têtes de requête',
+    requestBodyLabel: 'Corps de requête',
+    responseHeadersLabel: 'En-têtes de réponse',
+    responseBodyLabel: 'Corps de réponse',
+    clearNetworkTooltip: 'Effacer le réseau',
   );
 
   /// German localization
@@ -506,6 +624,7 @@ class InAppWebViewInspectorLocalizations {
     treeViewLabel: 'Baum',
     rawViewLabel: 'Roh',
     tabConsole: 'Konsole',
+    tabNetwork: 'Netzwerk',
     tabStorage: 'Speicher',
     tabInfo: 'Info',
     refreshTooltip: 'Aktualisieren',
@@ -533,6 +652,22 @@ class InAppWebViewInspectorLocalizations {
     domNodesLabel: 'DOM-Knoten',
     loadTimeLabel: 'Ladezeit',
     userAgentLabel: 'User Agent',
+    networkMonitoringDisabledTitle: 'Netzwerküberwachung aus',
+    networkMonitoringDisabledDescription:
+        'Aktivieren, um fetch- & XHR-Anfragen dieser WebView aufzuzeichnen.',
+    startMonitoring: 'Starten',
+    monitoringActive: 'Aktiv',
+    noNetworkLogs: 'Noch keine Anfragen aufgezeichnet.',
+    noMatchingRequests: 'Keine passenden Anfragen.',
+    networkSearchPlaceholder: 'Nach URL, Methode oder Status filtern...',
+    copyCurlTooltip: 'cURL kopieren',
+    slowBadge: 'SLOW',
+    failedRequestsSummary: 'fehlgeschlagen',
+    requestHeadersLabel: 'Anfrage-Header',
+    requestBodyLabel: 'Anfrage-Body',
+    responseHeadersLabel: 'Antwort-Header',
+    responseBodyLabel: 'Antwort-Body',
+    clearNetworkTooltip: 'Netzwerk leeren',
   );
 
   /// Chinese Simplified localization
@@ -571,6 +706,7 @@ class InAppWebViewInspectorLocalizations {
     treeViewLabel: '树形',
     rawViewLabel: '原文',
     tabConsole: '控制台',
+    tabNetwork: '网络',
     tabStorage: '存储',
     tabInfo: '信息',
     refreshTooltip: '刷新',
@@ -598,6 +734,21 @@ class InAppWebViewInspectorLocalizations {
     domNodesLabel: 'DOM 节点',
     loadTimeLabel: '加载耗时',
     userAgentLabel: 'User Agent',
+    networkMonitoringDisabledTitle: '网络监控未开启',
+    networkMonitoringDisabledDescription: '按需开启以捕获此 WebView 的 fetch 与 XHR 请求。',
+    startMonitoring: '开启监控',
+    monitoringActive: '监控中',
+    noNetworkLogs: '暂未捕获到网络请求。',
+    noMatchingRequests: '没有匹配的请求。',
+    networkSearchPlaceholder: '按 URL、方法或状态筛选...',
+    copyCurlTooltip: '复制 cURL',
+    slowBadge: '慢',
+    failedRequestsSummary: '失败',
+    requestHeadersLabel: '请求头',
+    requestBodyLabel: '请求体',
+    responseHeadersLabel: '响应头',
+    responseBodyLabel: '响应体',
+    clearNetworkTooltip: '清空网络记录',
   );
 
   /// Portuguese localization
@@ -636,6 +787,7 @@ class InAppWebViewInspectorLocalizations {
     treeViewLabel: 'Árvore',
     rawViewLabel: 'Bruto',
     tabConsole: 'Console',
+    tabNetwork: 'Rede',
     tabStorage: 'Storage',
     tabInfo: 'Info',
     refreshTooltip: 'Atualizar',
@@ -663,6 +815,22 @@ class InAppWebViewInspectorLocalizations {
     domNodesLabel: 'Nós DOM',
     loadTimeLabel: 'Carregamento',
     userAgentLabel: 'User Agent',
+    networkMonitoringDisabledTitle: 'Monitoramento de rede desligado',
+    networkMonitoringDisabledDescription:
+        'Ative para capturar requisições fetch e XHR desta WebView.',
+    startMonitoring: 'Iniciar',
+    monitoringActive: 'Ativo',
+    noNetworkLogs: 'Nenhuma requisição capturada ainda.',
+    noMatchingRequests: 'Nenhuma requisição correspondente.',
+    networkSearchPlaceholder: 'Filtrar por URL, método ou status...',
+    copyCurlTooltip: 'Copiar cURL',
+    slowBadge: 'LENTO',
+    failedRequestsSummary: 'com erro',
+    requestHeadersLabel: 'Cabeçalhos da requisição',
+    requestBodyLabel: 'Corpo da requisição',
+    responseHeadersLabel: 'Cabeçalhos da resposta',
+    responseBodyLabel: 'Corpo da resposta',
+    clearNetworkTooltip: 'Limpar rede',
   );
 
   /// Get localization by language code or BCP-47 locale tag (e.g., `ko`, `ko_KR`, `ko-KR`, `zh-Hans-CN`).

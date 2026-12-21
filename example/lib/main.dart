@@ -47,6 +47,7 @@ class _WebViewExampleState extends State<WebViewExample> {
   InAppWebViewController? _webViewController;
   String _currentUrl = 'https://flutter.dev';
   bool _useLightTheme = false;
+  bool _isFloatingButtonShown = false;
 
   // WebView identifier used throughout the class
   final String _webViewId = 'primary_webview';
@@ -63,18 +64,30 @@ class _WebViewExampleState extends State<WebViewExample> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('WebView Inspector Demo'),
-            Text(
-              'Simple Auto UI Injection Demo',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
-            ),
-          ],
+        title: const InAppWebViewInspectorGestureTrigger(
+          tapCount: 5,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('WebView Inspector Demo'),
+              Text(
+                'Tap 5x here or use toolbar buttons',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
+              ),
+            ],
+          ),
         ),
         actions: [
+          IconButton(
+            icon: Icon(
+              _isFloatingButtonShown
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+            ),
+            onPressed: _toggleFloatingButton,
+            tooltip: 'Toggle Draggable Floating Trigger Button',
+          ),
           IconButton(
             icon: Icon(_useLightTheme ? Icons.dark_mode : Icons.light_mode),
             onPressed: _toggleInspectorTheme,
@@ -279,6 +292,21 @@ class _WebViewExampleState extends State<WebViewExample> {
     InAppWebViewInspector.instance.executeScript(testScripts[randomIndex]);
   }
 
+  void _toggleFloatingButton() {
+    setState(() {
+      _isFloatingButtonShown = !_isFloatingButtonShown;
+    });
+    if (_isFloatingButtonShown) {
+      InAppWebViewInspector.showFloatingButton(
+        theme: _useLightTheme
+            ? InAppWebViewInspectorTheme.light
+            : InAppWebViewInspectorTheme.dark,
+      );
+    } else {
+      InAppWebViewInspector.hideFloatingButton();
+    }
+  }
+
   void _toggleInspectorTheme() {
     setState(() {
       _useLightTheme = !_useLightTheme;
@@ -396,6 +424,39 @@ class _WebViewExampleState extends State<WebViewExample> {
     for (final message in testMessages) {
       InAppWebViewInspector.instance.addCustomConsoleLog(message);
     }
+
+    // Add sample network logs to showcase Network tab (filters, SLOW badge, JSON Tree, cURL)
+    final now = DateTime.now();
+    InAppWebViewInspector.instance.addNetworkLog(
+      InAppWebViewInspectorNetworkLog(
+        id: 'demo_net_1_${now.microsecondsSinceEpoch}',
+        webViewId: _webViewId,
+        method: 'GET',
+        url: 'https://api.example.com/v1/profile?expand=roles',
+        statusCode: 200,
+        statusText: 'OK',
+        durationMs: 142,
+        requestHeaders: const {'Accept': 'application/json'},
+        responseHeaders: const {'content-type': 'application/json'},
+        responseBody: '{"user":{"id":42,"name":"Ada"},"plan":"pro"}',
+        timestamp: now,
+      ),
+    );
+    InAppWebViewInspector.instance.addNetworkLog(
+      InAppWebViewInspectorNetworkLog(
+        id: 'demo_net_2_${now.microsecondsSinceEpoch}',
+        webViewId: _webViewId,
+        method: 'POST',
+        url: 'https://api.example.com/v1/checkout',
+        statusCode: 500,
+        statusText: 'Internal Server Error',
+        durationMs: 3420,
+        requestHeaders: const {'Content-Type': 'application/json'},
+        requestBody: '{"cartId":"c-99","amount":4900}',
+        responseBody: '{"error":"Payment gateway timeout"}',
+        timestamp: now.subtract(const Duration(seconds: 1)),
+      ),
+    );
   }
 
   void _showInfoDialog() {
@@ -427,13 +488,13 @@ class _WebViewExampleState extends State<WebViewExample> {
               SizedBox(height: 8),
               Text('1. Initialize inspector in main()'),
               Text(
-                  '2. Tap the bug icon for overlay or sheet icon for embedded panel'),
+                  '2. Open via bug icon, 5-tap title gesture, floating button, or BottomSheet'),
               Text(
-                  '3. Switch between Console, Storage, and Info DevTools tabs'),
+                  '3. Switch between Console, Network, Storage, and Info DevTools tabs'),
               Text(
-                  '4. Use the storage FAB to seed localStorage, sessionStorage & cookies'),
+                  '4. Opt-in to live fetch/XHR capture in Network tab & copy as cURL'),
               Text(
-                  '5. Try JSON Tree view, filters, bookmarks, and URL navigation'),
+                  '5. Use the FABs to seed logs, storage/cookies, and test scripts'),
               SizedBox(height: 16),
               Text(
                 '⚙️ Implementation Details:',

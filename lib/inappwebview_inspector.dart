@@ -3,8 +3,10 @@ export 'src/core/inappwebview_inspector.dart';
 export 'src/core/inappwebview_inspector_controller_extension.dart';
 export 'src/core/inappwebview_inspector_interface.dart';
 export 'src/core/inappwebview_inspector_factory.dart';
+export 'src/core/inappwebview_inspector_network_log.dart';
 
 // Services exports
+export 'src/services/inappwebview_inspector_network_service.dart';
 export 'src/services/inappwebview_inspector_page_info_service.dart';
 export 'src/services/inappwebview_inspector_script_history.dart';
 export 'src/services/inappwebview_inspector_script_history_manager.dart';
@@ -13,8 +15,11 @@ export 'src/services/inappwebview_inspector_storage_service.dart';
 // UI exports
 export 'src/ui/inappwebview_inspector_widget.dart';
 export 'src/ui/inappwebview_inspector_panel.dart';
+export 'src/ui/inappwebview_inspector_network_tab.dart';
 export 'src/ui/inappwebview_inspector_storage_tab.dart';
 export 'src/ui/inappwebview_inspector_info_tab.dart';
+export 'src/ui/inappwebview_inspector_gesture_trigger.dart';
+export 'src/ui/inappwebview_inspector_floating_button.dart';
 export 'src/ui/inappwebview_inspector_theme.dart';
 export 'src/ui/inappwebview_inspector_json_tree_view.dart';
 export 'src/ui/inappwebview_inspector_header_widget.dart';

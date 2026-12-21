@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
+import 'inappwebview_inspector_floating_button.dart';
+import 'inappwebview_inspector_theme.dart';
 import 'inappwebview_inspector_widget.dart';
 import '../core/inappwebview_inspector_interface.dart';
 
@@ -9,8 +11,10 @@ class InAppWebViewInspectorOverlayManager {
       ValueKey<String>('__inappwebview_inspector_overlay_managed__');
 
   static OverlayEntry? _overlayEntry;
+  static OverlayEntry? _floatingButtonEntry;
   static BuildContext? _discoveredContext;
   static Timer? _contextSearchTimer;
+  static Timer? _floatingButtonSearchTimer;
   static bool _initialized = false;
   static bool _setupGuidanceShown = false;
   static int _manualWidgetCount = 0;
@@ -79,6 +83,131 @@ class InAppWebViewInspectorOverlayManager {
 
   /// Check if inspector is currently visible
   static bool get isVisible => _overlayEntry != null;
+
+  /// Check if floating debug button overlay is currently visible
+  static bool get isFloatingButtonVisible => _floatingButtonEntry != null;
+
+  /// Show a draggable, edge-snapping floating debug button overlay.
+  static void showFloatingButton({
+    InAppWebViewInspectorInterface? inspector,
+    InAppWebViewInspectorTheme? theme,
+    VoidCallback? onPressed,
+    Alignment initialAlignment = Alignment.bottomRight,
+  }) {
+    if (_floatingButtonEntry != null) {
+      return;
+    }
+
+    final context = _discoveredContext != null && _discoveredContext!.mounted
+        ? _discoveredContext
+        : _discoverActiveContext();
+
+    if (context != null) {
+      _discoveredContext = context;
+      _insertFloatingButtonOverlay(
+        context,
+        inspector: inspector,
+        theme: theme,
+        onPressed: onPressed,
+        initialAlignment: initialAlignment,
+      );
+      return;
+    }
+
+    _floatingButtonSearchTimer?.cancel();
+    var attempts = 0;
+    const maxAttempts = 50;
+    _floatingButtonSearchTimer =
+        Timer.periodic(const Duration(milliseconds: 100), (timer) {
+      if (_floatingButtonEntry != null) {
+        timer.cancel();
+        if (identical(_floatingButtonSearchTimer, timer)) {
+          _floatingButtonSearchTimer = null;
+        }
+        return;
+      }
+
+      attempts++;
+      final discovered = _discoverActiveContext();
+      if (discovered != null) {
+        _discoveredContext = discovered;
+        timer.cancel();
+        if (identical(_floatingButtonSearchTimer, timer)) {
+          _floatingButtonSearchTimer = null;
+        }
+        _insertFloatingButtonOverlay(
+          discovered,
+          inspector: inspector,
+          theme: theme,
+          onPressed: onPressed,
+          initialAlignment: initialAlignment,
+        );
+        return;
+      }
+
+      if (attempts >= maxAttempts) {
+        timer.cancel();
+        if (identical(_floatingButtonSearchTimer, timer)) {
+          _floatingButtonSearchTimer = null;
+        }
+      }
+    });
+  }
+
+  /// Hide the floating debug button overlay.
+  static void hideFloatingButton() {
+    _floatingButtonSearchTimer?.cancel();
+    _floatingButtonSearchTimer = null;
+
+    final entry = _floatingButtonEntry;
+    _floatingButtonEntry = null;
+    if (entry != null) {
+      if (entry.mounted) {
+        entry.remove();
+      }
+      entry.dispose();
+    }
+  }
+
+  static void _insertFloatingButtonOverlay(
+    BuildContext context, {
+    InAppWebViewInspectorInterface? inspector,
+    InAppWebViewInspectorTheme? theme,
+    VoidCallback? onPressed,
+    Alignment initialAlignment = Alignment.bottomRight,
+  }) {
+    if (_floatingButtonEntry != null || !context.mounted) {
+      return;
+    }
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) {
+      return;
+    }
+
+    OverlayEntry? entry;
+    try {
+      entry = OverlayEntry(
+        builder: (context) => InAppWebViewInspectorFloatingButton(
+          inspector: inspector,
+          theme: theme,
+          onPressed: onPressed,
+          initialAlignment: initialAlignment,
+        ),
+      );
+      _floatingButtonEntry = entry;
+      overlay.insert(entry);
+    } catch (_) {
+      if (identical(_floatingButtonEntry, entry)) {
+        _floatingButtonEntry = null;
+      }
+      if (entry != null) {
+        if (entry.mounted) {
+          entry.remove();
+        }
+        entry.dispose();
+      }
+    }
+  }
 
   /// Initialize automatic context discovery system
   static void _autoInitialize({
@@ -306,6 +435,7 @@ MaterialApp(
     _setupGuidanceShown = false;
     _discoveredContext = null;
     hideInspector();
+    hideFloatingButton();
   }
 
   /// Dispose all resources
