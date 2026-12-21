@@ -4,6 +4,7 @@ import 'inappwebview_inspector_interface.dart';
 import 'inappwebview_inspector_factory.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 import '../ui/inappwebview_inspector_overlay_manager.dart';
+import '../ui/inappwebview_inspector_theme.dart';
 
 /// Main WebView Inspector class - Convenience class for quick setup
 class InAppWebViewInspector {
@@ -41,6 +42,7 @@ class InAppWebViewInspector {
     int maxScriptHistoryCount = 15,
     InAppWebViewInspectorLocalizations localizations =
         InAppWebViewInspectorLocalizations.english,
+    InAppWebViewInspectorTheme theme = InAppWebViewInspectorTheme.dark,
     Function(String script, String webViewId)? onScriptExecuted,
     Function(InAppWebViewInspectorConsoleMessage log)? onConsoleLog,
     Function(String error, String webViewId)? onError,
@@ -54,6 +56,7 @@ class InAppWebViewInspector {
       enableScriptHistory: enableScriptHistory,
       maxScriptHistoryCount: maxScriptHistoryCount,
       localizations: localizations,
+      theme: theme,
       onScriptExecuted: onScriptExecuted,
       onConsoleLog: onConsoleLog,
       onError: onError,
@@ -84,6 +87,7 @@ class InAppWebViewInspector {
     int maxScriptHistoryCount = 15,
     InAppWebViewInspectorLocalizations localizations =
         InAppWebViewInspectorLocalizations.english,
+    InAppWebViewInspectorTheme theme = InAppWebViewInspectorTheme.dark,
     Function(String script, String webViewId)? onScriptExecuted,
     Function(InAppWebViewInspectorConsoleMessage log)? onConsoleLog,
     Function(String error, String webViewId)? onError,
@@ -95,6 +99,7 @@ class InAppWebViewInspector {
       enableScriptHistory: enableScriptHistory,
       maxScriptHistoryCount: maxScriptHistoryCount,
       localizations: localizations,
+      theme: theme,
       onScriptExecuted: onScriptExecuted,
       onConsoleLog: onConsoleLog,
       onError: onError,
@@ -108,6 +113,7 @@ class InAppWebViewInspector {
     bool enableScriptHistory = false,
     InAppWebViewInspectorLocalizations localizations =
         InAppWebViewInspectorLocalizations.english,
+    InAppWebViewInspectorTheme theme = InAppWebViewInspectorTheme.dark,
   }) {
     initialize(
       debugMode: false,
@@ -115,6 +121,7 @@ class InAppWebViewInspector {
       enableAutoResultLogging: enableAutoResultLogging,
       enableScriptHistory: enableScriptHistory,
       localizations: localizations,
+      theme: theme,
     );
   }
 

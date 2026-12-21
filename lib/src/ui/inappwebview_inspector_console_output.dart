@@ -1,16 +1,21 @@
+import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../core/inappwebview_inspector_interface.dart';
-import '../utils/inappwebview_inspector_constants.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
+import 'inappwebview_inspector_json_tree_view.dart';
+import 'inappwebview_inspector_theme.dart';
 
-/// Console output panel displaying timestamped, level-coded logs.
-class InAppWebViewInspectorConsoleOutput extends StatelessWidget {
+/// Console output panel with level filter chips, keyword search, bookmarking,
+/// clipboard copy, and collapsible JSON tree rendering.
+class InAppWebViewInspectorConsoleOutput extends StatefulWidget {
   final List<InAppWebViewInspectorConsoleMessage> consoleLogs;
   final ScrollController scrollController;
   final VoidCallback onClear;
   final InAppWebViewInspectorLocalizations localizations;
+  final InAppWebViewInspectorTheme theme;
 
   const InAppWebViewInspectorConsoleOutput({
     super.key,
@@ -18,75 +23,128 @@ class InAppWebViewInspectorConsoleOutput extends StatelessWidget {
     required this.scrollController,
     required this.onClear,
     required this.localizations,
+    this.theme = InAppWebViewInspectorTheme.dark,
   });
 
   @override
+  State<InAppWebViewInspectorConsoleOutput> createState() =>
+      _InAppWebViewInspectorConsoleOutputState();
+}
+
+class _InAppWebViewInspectorConsoleOutputState
+    extends State<InAppWebViewInspectorConsoleOutput> {
+  ConsoleMessageLevel? _selectedLevel;
+  bool _bookmarksOnly = false;
+  bool _isSearchOpen = false;
+  String _searchQuery = '';
+  String? _copiedBadgeText;
+  Timer? _copiedTimer;
+
+  final TextEditingController _searchController = TextEditingController();
+  final Set<int> _bookmarkedLogIds = <int>{};
+
+  @override
+  void dispose() {
+    _copiedTimer?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _showCopiedFeedback() {
+    _copiedTimer?.cancel();
+    setState(() {
+      _copiedBadgeText = widget.localizations.copied;
+    });
+    _copiedTimer = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) {
+        setState(() {
+          _copiedBadgeText = null;
+        });
+      }
+    });
+  }
+
+  void _copyLog(InAppWebViewInspectorConsoleMessage log) {
+    Clipboard.setData(ClipboardData(text: log.message));
+    _showCopiedFeedback();
+  }
+
+  void _toggleBookmark(InAppWebViewInspectorConsoleMessage log) {
+    final id = identityHashCode(log);
+    setState(() {
+      if (_bookmarkedLogIds.contains(id)) {
+        _bookmarkedLogIds.remove(id);
+      } else {
+        _bookmarkedLogIds.add(id);
+      }
+    });
+  }
+
+  List<InAppWebViewInspectorConsoleMessage> _filteredLogs() {
+    final query = _searchQuery.trim().toLowerCase();
+    return widget.consoleLogs.where((log) {
+      if (_bookmarksOnly &&
+          !_bookmarkedLogIds.contains(identityHashCode(log))) {
+        return false;
+      }
+      if (_selectedLevel != null && log.level != _selectedLevel) {
+        return false;
+      }
+      if (query.isNotEmpty) {
+        final matchesMessage = log.message.toLowerCase().contains(query);
+        final matchesWebView = log.webViewId.toLowerCase().contains(query);
+        if (!matchesMessage && !matchesWebView) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final theme = widget.theme;
+    final filtered = _filteredLogs();
+    final errorCount = widget.consoleLogs
+        .where((log) => log.level == ConsoleMessageLevel.ERROR)
+        .length;
+    final bookmarkCount = widget.consoleLogs
+        .where((log) => _bookmarkedLogIds.contains(identityHashCode(log)))
+        .length;
+
     return Expanded(
       child: Container(
-        margin: const EdgeInsets.all(
-          InAppWebViewInspectorConstants.defaultPadding,
-        ),
+        margin: const EdgeInsets.fromLTRB(8, 6, 8, 8),
         decoration: BoxDecoration(
-          color: Colors.black,
-          borderRadius: BorderRadius.circular(
-            InAppWebViewInspectorConstants.smallBorderRadius,
-          ),
-          border: Border.all(color: Colors.grey.shade600),
+          color: theme.consoleBackground,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: theme.border, width: 1),
         ),
         child: Column(
           children: [
-            Container(
-              height: InAppWebViewInspectorConstants.consoleHeaderHeight,
-              padding: const EdgeInsets.symmetric(
-                horizontal: InAppWebViewInspectorConstants.defaultPadding,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade800,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(
-                    InAppWebViewInspectorConstants.smallBorderRadius,
-                  ),
-                  topRight: Radius.circular(
-                    InAppWebViewInspectorConstants.smallBorderRadius,
-                  ),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    localizations.consoleOutput,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: InAppWebViewInspectorConstants.smallFontSize,
-                    ),
-                  ),
-                  const Spacer(),
-                  Tooltip(
-                    message: localizations.clearConsoleTooltip,
-                    child: GestureDetector(
-                      onTap: onClear,
-                      child: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 14,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildToolbar(theme, filtered.length),
+            if (_isSearchOpen) _buildSearchBar(theme),
+            _buildFilterChips(theme, errorCount, bookmarkCount),
+            Divider(height: 1, thickness: 1, color: theme.border),
             Expanded(
-              child: ListView.builder(
-                controller: scrollController,
-                padding: const EdgeInsets.all(
-                  InAppWebViewInspectorConstants.smallPadding,
-                ),
-                itemCount: consoleLogs.length,
-                itemBuilder: (context, index) {
-                  return _buildConsoleLogItem(consoleLogs[index]);
-                },
-              ),
+              child: filtered.isEmpty
+                  ? _buildEmptyState(theme)
+                  : ListView.separated(
+                      controller: widget.scrollController,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => Divider(
+                        height: 1,
+                        thickness: 0.5,
+                        color: theme.border.withValues(alpha: 0.6),
+                      ),
+                      itemBuilder: (context, index) {
+                        return _buildConsoleLogItem(filtered[index], theme);
+                      },
+                    ),
             ),
           ],
         ),
@@ -94,90 +152,463 @@ class InAppWebViewInspectorConsoleOutput extends StatelessWidget {
     );
   }
 
-  Widget _buildConsoleLogItem(InAppWebViewInspectorConsoleMessage log) {
-    final isResultMessage = log.message.startsWith('>>');
-
+  Widget _buildToolbar(InAppWebViewInspectorTheme theme, int visibleCount) {
     return Container(
-      margin: const EdgeInsets.only(
-        bottom: InAppWebViewInspectorConstants.consoleItemBottomMargin,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: log.level == ConsoleMessageLevel.ERROR
-            ? Colors.red.withValues(alpha: 0.1)
-            : isResultMessage
-                ? Colors.blue.withValues(alpha: 0.05)
-                : Colors.transparent,
-        borderRadius: BorderRadius.circular(2),
+        color: theme.surfaceElevated,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(7),
+          topRight: Radius.circular(7),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(
-                  color: log.levelColor,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-                child: Text(
-                  log.levelText,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 8,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '${log.timestamp.hour.toString().padLeft(2, '0')}:'
-                '${log.timestamp.minute.toString().padLeft(2, '0')}:'
-                '${log.timestamp.second.toString().padLeft(2, '0')}',
-                style: TextStyle(
-                  color: Colors.grey.shade400,
-                  fontSize: 8,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  '[${log.webViewId}]',
-                  style: TextStyle(
-                    color: Colors.grey.shade500,
-                    fontSize: 8,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.fade,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
           Text(
-            log.message,
+            widget.localizations.consoleOutput,
             style: TextStyle(
-              color: log.level == ConsoleMessageLevel.ERROR
-                  ? Colors.red.shade300
-                  : isResultMessage
-                      ? Colors.blue.shade200
-                      : Colors.white,
-              fontSize: InAppWebViewInspectorConstants.smallFontSize,
-              fontFamily: 'monospace',
+              color: theme.textPrimary,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
             ),
-            maxLines: null,
-            softWrap: true,
           ),
-          if (log.source != null && log.line != null)
-            Text(
-              '${log.source}:${log.line}',
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            decoration: BoxDecoration(
+              color: theme.surfaceSubtle,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '$visibleCount',
               style: TextStyle(
-                color: Colors.grey.shade500,
-                fontSize: 8,
+                color: theme.textSecondary,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
+          ),
+          const Spacer(),
+          if (_copiedBadgeText != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: theme.logColor.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                _copiedBadgeText!,
+                style: TextStyle(
+                  color: theme.logColor,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Tooltip(
+            message: widget.localizations.searchTooltip,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(4),
+              onTap: () {
+                setState(() {
+                  _isSearchOpen = !_isSearchOpen;
+                  if (!_isSearchOpen) {
+                    _searchController.clear();
+                    _searchQuery = '';
+                  }
+                });
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: Icon(
+                  Icons.search,
+                  color: _isSearchOpen ? theme.accent : theme.textSecondary,
+                  size: 15,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Tooltip(
+            message: widget.localizations.clearConsoleTooltip,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(4),
+              onTap: () {
+                _bookmarkedLogIds.clear();
+                widget.onClear();
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: Icon(
+                  Icons.delete_outline,
+                  color: theme.textSecondary,
+                  size: 15,
+                ),
+              ),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSearchBar(InAppWebViewInspectorTheme theme) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+      color: theme.surfaceElevated,
+      child: Container(
+        height: 28,
+        decoration: BoxDecoration(
+          color: theme.surfaceSubtle,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: theme.border, width: 0.8),
+        ),
+        child: Row(
+          children: [
+            const SizedBox(width: 6),
+            Icon(Icons.search, size: 13, color: theme.textMuted),
+            const SizedBox(width: 4),
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) {
+                  setState(() {
+                    _searchQuery = value;
+                  });
+                },
+                style: TextStyle(
+                  color: theme.textPrimary,
+                  fontSize: 11,
+                ),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: widget.localizations.searchPlaceholder,
+                  hintStyle: TextStyle(color: theme.textMuted, fontSize: 11),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                ),
+              ),
+            ),
+            if (_searchQuery.isNotEmpty)
+              GestureDetector(
+                onTap: () {
+                  _searchController.clear();
+                  setState(() {
+                    _searchQuery = '';
+                  });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Icon(Icons.close, size: 13, color: theme.textMuted),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChips(
+    InAppWebViewInspectorTheme theme,
+    int errorCount,
+    int bookmarkCount,
+  ) {
+    return Container(
+      height: 30,
+      color: theme.surfaceElevated,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        children: [
+          _buildChip(
+            label: widget.localizations.filterAll,
+            isActive: _selectedLevel == null && !_bookmarksOnly,
+            activeColor: theme.accent,
+            theme: theme,
+            onTap: () {
+              setState(() {
+                _selectedLevel = null;
+                _bookmarksOnly = false;
+              });
+            },
+          ),
+          const SizedBox(width: 4),
+          _buildChip(
+            label: 'LOG',
+            isActive: _selectedLevel == ConsoleMessageLevel.LOG,
+            activeColor: theme.logColor,
+            theme: theme,
+            onTap: () => _toggleLevel(ConsoleMessageLevel.LOG),
+          ),
+          const SizedBox(width: 4),
+          _buildChip(
+            label: 'WARN',
+            isActive: _selectedLevel == ConsoleMessageLevel.WARNING,
+            activeColor: theme.warnColor,
+            theme: theme,
+            onTap: () => _toggleLevel(ConsoleMessageLevel.WARNING),
+          ),
+          const SizedBox(width: 4),
+          _buildChip(
+            label: errorCount > 0 ? 'ERR ($errorCount)' : 'ERR',
+            isActive: _selectedLevel == ConsoleMessageLevel.ERROR,
+            activeColor: theme.errorColor,
+            theme: theme,
+            onTap: () => _toggleLevel(ConsoleMessageLevel.ERROR),
+          ),
+          const SizedBox(width: 4),
+          _buildChip(
+            label: 'DBG',
+            isActive: _selectedLevel == ConsoleMessageLevel.DEBUG,
+            activeColor: theme.debugColor,
+            theme: theme,
+            onTap: () => _toggleLevel(ConsoleMessageLevel.DEBUG),
+          ),
+          const SizedBox(width: 4),
+          _buildChip(
+            label: bookmarkCount > 0
+                ? '★ ${widget.localizations.filterBookmarks} ($bookmarkCount)'
+                : '★ ${widget.localizations.filterBookmarks}',
+            isActive: _bookmarksOnly,
+            activeColor: theme.bookmarkColor,
+            theme: theme,
+            onTap: () {
+              setState(() {
+                _bookmarksOnly = !_bookmarksOnly;
+              });
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _toggleLevel(ConsoleMessageLevel level) {
+    setState(() {
+      _selectedLevel = _selectedLevel == level ? null : level;
+    });
+  }
+
+  Widget _buildChip({
+    required String label,
+    required bool isActive,
+    required Color activeColor,
+    required InAppWebViewInspectorTheme theme,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: isActive
+              ? activeColor.withValues(alpha: 0.16)
+              : theme.surfaceSubtle,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isActive ? activeColor : theme.border,
+            width: 0.8,
+          ),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isActive ? activeColor : theme.textSecondary,
+              fontSize: 9.5,
+              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(InAppWebViewInspectorTheme theme) {
+    final hasActiveFilter = _selectedLevel != null ||
+        _bookmarksOnly ||
+        _searchQuery.trim().isNotEmpty;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              hasActiveFilter ? Icons.filter_list_off : Icons.terminal,
+              size: 24,
+              color: theme.textMuted,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              hasActiveFilter
+                  ? widget.localizations.noMatchingLogs
+                  : widget.localizations.noLogs,
+              style: TextStyle(
+                color: theme.textMuted,
+                fontSize: 11,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConsoleLogItem(
+    InAppWebViewInspectorConsoleMessage log,
+    InAppWebViewInspectorTheme theme,
+  ) {
+    final isResultMessage = log.message.startsWith('>>');
+    final isBookmarked = _bookmarkedLogIds.contains(identityHashCode(log));
+    final levelColor = theme.colorForLevel(log.level);
+    final parsedJson =
+        InAppWebViewInspectorJsonTreeView.tryParseJsonPayload(log.message);
+
+    Color rowBackground = Colors.transparent;
+    if (log.level == ConsoleMessageLevel.ERROR) {
+      rowBackground = theme.errorColor.withValues(alpha: 0.08);
+    } else if (log.level == ConsoleMessageLevel.WARNING) {
+      rowBackground = theme.warnColor.withValues(alpha: 0.07);
+    } else if (isBookmarked) {
+      rowBackground = theme.bookmarkColor.withValues(alpha: 0.07);
+    } else if (isResultMessage) {
+      rowBackground = theme.accent.withValues(alpha: 0.05);
+    }
+
+    return GestureDetector(
+      onLongPress: () => _copyLog(log),
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 2),
+        decoration: BoxDecoration(
+          color: rowBackground,
+          borderRadius: BorderRadius.circular(4),
+          border: Border(
+            left: BorderSide(
+              color: isBookmarked ? theme.bookmarkColor : levelColor,
+              width: 2.5,
+            ),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(6, 4, 4, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: levelColor.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Text(
+                    log.levelText,
+                    style: TextStyle(
+                      color: levelColor,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  '${log.timestamp.hour.toString().padLeft(2, '0')}:'
+                  '${log.timestamp.minute.toString().padLeft(2, '0')}:'
+                  '${log.timestamp.second.toString().padLeft(2, '0')}',
+                  style: TextStyle(
+                    color: theme.textMuted,
+                    fontSize: 9,
+                    fontFamily: 'monospace',
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    '[${log.webViewId}]',
+                    style: TextStyle(
+                      color: theme.textMuted,
+                      fontSize: 9,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Tooltip(
+                  message: widget.localizations.bookmarkTooltip,
+                  child: GestureDetector(
+                    onTap: () => _toggleBookmark(log),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Icon(
+                        isBookmarked ? Icons.star : Icons.star_border,
+                        size: 13,
+                        color: isBookmarked
+                            ? theme.bookmarkColor
+                            : theme.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
+                Tooltip(
+                  message: widget.localizations.copyTooltip,
+                  child: GestureDetector(
+                    onTap: () => _copyLog(log),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Icon(
+                        Icons.copy,
+                        size: 12,
+                        color: theme.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            if (parsedJson != null)
+              InAppWebViewInspectorJsonTreeView(
+                data: parsedJson,
+                rawText: log.message,
+                theme: theme,
+                localizations: widget.localizations,
+                onCopied: (_) => _showCopiedFeedback(),
+              )
+            else
+              Text(
+                log.message,
+                style: TextStyle(
+                  color: log.level == ConsoleMessageLevel.ERROR
+                      ? theme.errorColor
+                      : isResultMessage
+                          ? theme.resultText
+                          : theme.textPrimary,
+                  fontSize: 11.5,
+                  height: 1.4,
+                  fontFamily: 'monospace',
+                ),
+                maxLines: null,
+                softWrap: true,
+              ),
+            if (log.source != null && log.line != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  '${log.source}:${log.line}',
+                  style: TextStyle(
+                    color: theme.textMuted,
+                    fontSize: 8.5,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

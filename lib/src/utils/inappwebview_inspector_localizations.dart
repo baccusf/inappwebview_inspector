@@ -23,6 +23,17 @@ class InAppWebViewInspectorLocalizations {
   final String minutesAgoSuffix;
   final String hoursAgoSuffix;
   final String daysAgoSuffix;
+  final String filterAll;
+  final String filterBookmarks;
+  final String searchPlaceholder;
+  final String noLogs;
+  final String noMatchingLogs;
+  final String copied;
+  final String copyTooltip;
+  final String bookmarkTooltip;
+  final String searchTooltip;
+  final String treeViewLabel;
+  final String rawViewLabel;
 
   const InAppWebViewInspectorLocalizations({
     required this.activeWebView,
@@ -46,6 +57,17 @@ class InAppWebViewInspectorLocalizations {
     this.minutesAgoSuffix = 'm ago',
     this.hoursAgoSuffix = 'h ago',
     this.daysAgoSuffix = 'd ago',
+    this.filterAll = 'All',
+    this.filterBookmarks = 'Saved',
+    this.searchPlaceholder = 'Search logs...',
+    this.noLogs = 'No console logs yet.',
+    this.noMatchingLogs = 'No matching logs.',
+    this.copied = 'Copied',
+    this.copyTooltip = 'Copy',
+    this.bookmarkTooltip = 'Bookmark',
+    this.searchTooltip = 'Search',
+    this.treeViewLabel = 'Tree',
+    this.rawViewLabel = 'Raw',
   });
 
   /// Format usage count for display in history list.
@@ -91,6 +113,17 @@ class InAppWebViewInspectorLocalizations {
     minutesAgoSuffix: 'm ago',
     hoursAgoSuffix: 'h ago',
     daysAgoSuffix: 'd ago',
+    filterAll: 'All',
+    filterBookmarks: 'Saved',
+    searchPlaceholder: 'Search logs...',
+    noLogs: 'No console logs yet.',
+    noMatchingLogs: 'No matching logs.',
+    copied: 'Copied',
+    copyTooltip: 'Copy',
+    bookmarkTooltip: 'Bookmark',
+    searchTooltip: 'Search',
+    treeViewLabel: 'Tree',
+    rawViewLabel: 'Raw',
   );
 
   /// Korean localization
@@ -117,6 +150,17 @@ class InAppWebViewInspectorLocalizations {
     minutesAgoSuffix: '분 전',
     hoursAgoSuffix: '시간 전',
     daysAgoSuffix: '일 전',
+    filterAll: '전체',
+    filterBookmarks: '북마크',
+    searchPlaceholder: '로그 검색...',
+    noLogs: '콘솔 로그가 아직 없습니다.',
+    noMatchingLogs: '일치하는 로그가 없습니다.',
+    copied: '복사됨',
+    copyTooltip: '복사',
+    bookmarkTooltip: '북마크',
+    searchTooltip: '검색',
+    treeViewLabel: '트리',
+    rawViewLabel: '원본',
   );
 
   /// Japanese localization
@@ -143,6 +187,17 @@ class InAppWebViewInspectorLocalizations {
     minutesAgoSuffix: '分前',
     hoursAgoSuffix: '時間前',
     daysAgoSuffix: '日前',
+    filterAll: 'すべて',
+    filterBookmarks: '保存済み',
+    searchPlaceholder: 'ログを検索...',
+    noLogs: 'コンソールログはまだありません。',
+    noMatchingLogs: '一致するログがありません。',
+    copied: 'コピーしました',
+    copyTooltip: 'コピー',
+    bookmarkTooltip: 'ブックマーク',
+    searchTooltip: '検索',
+    treeViewLabel: 'ツリー',
+    rawViewLabel: 'Raw',
   );
 
   /// Spanish localization
@@ -169,6 +224,17 @@ class InAppWebViewInspectorLocalizations {
     minutesAgoSuffix: ' min',
     hoursAgoSuffix: ' h',
     daysAgoSuffix: ' d',
+    filterAll: 'Todo',
+    filterBookmarks: 'Guardados',
+    searchPlaceholder: 'Buscar logs...',
+    noLogs: 'Aún no hay logs.',
+    noMatchingLogs: 'Sin resultados.',
+    copied: 'Copiado',
+    copyTooltip: 'Copiar',
+    bookmarkTooltip: 'Marcador',
+    searchTooltip: 'Buscar',
+    treeViewLabel: 'Árbol',
+    rawViewLabel: 'Texto',
   );
 
   /// French localization
@@ -195,6 +261,17 @@ class InAppWebViewInspectorLocalizations {
     minutesAgoSuffix: ' min',
     hoursAgoSuffix: ' h',
     daysAgoSuffix: ' j',
+    filterAll: 'Tout',
+    filterBookmarks: 'Favoris',
+    searchPlaceholder: 'Rechercher...',
+    noLogs: 'Aucun journal pour le moment.',
+    noMatchingLogs: 'Aucun résultat.',
+    copied: 'Copié',
+    copyTooltip: 'Copier',
+    bookmarkTooltip: 'Favori',
+    searchTooltip: 'Rechercher',
+    treeViewLabel: 'Arbre',
+    rawViewLabel: 'Brut',
   );
 
   /// German localization
@@ -221,6 +298,17 @@ class InAppWebViewInspectorLocalizations {
     minutesAgoSuffix: ' Min.',
     hoursAgoSuffix: ' Std.',
     daysAgoSuffix: ' T.',
+    filterAll: 'Alle',
+    filterBookmarks: 'Gemerkt',
+    searchPlaceholder: 'Logs durchsuchen...',
+    noLogs: 'Noch keine Konsolen-Logs.',
+    noMatchingLogs: 'Keine Treffer.',
+    copied: 'Kopiert',
+    copyTooltip: 'Kopieren',
+    bookmarkTooltip: 'Lesezeichen',
+    searchTooltip: 'Suchen',
+    treeViewLabel: 'Baum',
+    rawViewLabel: 'Roh',
   );
 
   /// Chinese Simplified localization
@@ -247,6 +335,17 @@ class InAppWebViewInspectorLocalizations {
     minutesAgoSuffix: '分钟前',
     hoursAgoSuffix: '小时前',
     daysAgoSuffix: '天前',
+    filterAll: '全部',
+    filterBookmarks: '收藏',
+    searchPlaceholder: '搜索日志...',
+    noLogs: '暂无控制台日志。',
+    noMatchingLogs: '没有匹配的日志。',
+    copied: '已复制',
+    copyTooltip: '复制',
+    bookmarkTooltip: '收藏',
+    searchTooltip: '搜索',
+    treeViewLabel: '树形',
+    rawViewLabel: '原文',
   );
 
   /// Portuguese localization
@@ -273,6 +372,17 @@ class InAppWebViewInspectorLocalizations {
     minutesAgoSuffix: ' min',
     hoursAgoSuffix: ' h',
     daysAgoSuffix: ' d',
+    filterAll: 'Todos',
+    filterBookmarks: 'Salvos',
+    searchPlaceholder: 'Buscar logs...',
+    noLogs: 'Nenhum log no console ainda.',
+    noMatchingLogs: 'Nenhum log correspondente.',
+    copied: 'Copiado',
+    copyTooltip: 'Copiar',
+    bookmarkTooltip: 'Favoritar',
+    searchTooltip: 'Buscar',
+    treeViewLabel: 'Árvore',
+    rawViewLabel: 'Bruto',
   );
 
   /// Get localization by language code or BCP-47 locale tag (e.g., `ko`, `ko_KR`, `ko-KR`, `zh-Hans-CN`).

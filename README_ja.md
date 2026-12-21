@@ -287,6 +287,20 @@ InAppWebViewInspector.initializeProduction(
 );
 ```
 
+### テーマと埋め込みパネル (`InAppWebViewInspectorPanel`)
+
+`InAppWebViewInspectorTheme.dark` / `light`（または `copyWith`）で見た目をカスタマイズでき、`InAppWebViewInspectorPanel` をボトムシート・デバッグ画面・`flutter_inspector_kit` の `customTab` などにそのまま埋め込めます：
+
+```dart
+// ダーク / ライト / カスタムテーマ
+InAppWebViewInspector.initializeDevelopment(
+  theme: InAppWebViewInspectorTheme.light, // デフォルト: .dark
+);
+
+// ボトムシートや flutter_inspector_kit の customTab に直接埋め込み
+const InAppWebViewInspectorPanel();
+```
+
 ### 高度なカスタム設定
 
 ```dart

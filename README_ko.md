@@ -293,6 +293,20 @@ if (!kReleaseMode) {
 }
 ```
 
+### 테마 및 임베드 패널 (`InAppWebViewInspectorPanel`)
+
+`InAppWebViewInspectorTheme.dark` / `light`(또는 `copyWith`)로 테마를 커스터마이징하고, 바텀시트·전용 디버그 화면·`flutter_inspector_kit`의 `customTab` 등에 `InAppWebViewInspectorPanel`을 바로 임베드할 수 있습니다:
+
+```dart
+// 다크 / 라이트 / 커스텀 테마 설정
+InAppWebViewInspector.initializeDevelopment(
+  theme: InAppWebViewInspectorTheme.light, // 기본값: .dark
+);
+
+// 바텀시트 또는 flutter_inspector_kit customTab에 직접 임베드
+const InAppWebViewInspectorPanel();
+```
+
 ### 고급 사용자 정의 구성
 
 ```dart
