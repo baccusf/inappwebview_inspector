@@ -23,12 +23,7 @@ import 'inappwebview_inspector_theme.dart';
 import 'inappwebview_inspector_webview_selector.dart';
 
 /// Available DevTools tabs inside [InAppWebViewInspectorPanel].
-enum InAppWebViewInspectorTab {
-  console,
-  network,
-  storage,
-  info,
-}
+enum InAppWebViewInspectorTab { console, network, storage, info }
 
 /// Embeddable WebView Inspector panel containing the WebView selector,
 /// DevTools tab bar (`Console`, `Storage`, `Info`), JavaScript console,
@@ -98,12 +93,14 @@ class InAppWebViewInspectorPanelState
       _consoleLogsSubscription;
   StreamSubscription<List<InAppWebViewInspectorNetworkLog>>?
       _networkLogsSubscription;
+  StreamSubscription<bool>? _networkAutoStartSubscription;
   StreamSubscription<String>? _activeWebViewSubscription;
   StreamSubscription<Map<String, InAppWebViewInspectorInstance>>?
       _webViewsSubscription;
 
   List<InAppWebViewInspectorConsoleMessage> _consoleLogs = [];
   List<InAppWebViewInspectorNetworkLog> _networkLogs = [];
+  bool _isNetworkAutoStartEnabled = false;
   String _activeWebViewId = '';
   Map<String, InAppWebViewInspectorInstance> _webViews = {};
 
@@ -176,6 +173,15 @@ class InAppWebViewInspectorPanelState
       }
     });
 
+    _networkAutoStartSubscription =
+        _inspector.isNetworkAutoStartEnabledStream.listen((enabled) {
+      if (mounted) {
+        setState(() {
+          _isNetworkAutoStartEnabled = enabled;
+        });
+      }
+    });
+
     _activeWebViewSubscription = _inspector.activeWebViewIdStream.listen((id) {
       if (mounted) {
         setState(() {
@@ -194,6 +200,7 @@ class InAppWebViewInspectorPanelState
 
     _consoleLogs = _inspector.consoleLogs;
     _networkLogs = _inspector.networkLogs;
+    _isNetworkAutoStartEnabled = _inspector.isNetworkAutoStartEnabled;
     _activeWebViewId = _inspector.activeWebViewId;
     _webViews = _inspector.webViews;
   }
@@ -209,8 +216,9 @@ class InAppWebViewInspectorPanelState
       );
       final historyManager = _historyManager;
       if (mounted && historyManager != null) {
-        _historyController =
-            InAppWebViewInspectorScriptHistoryController(historyManager);
+        _historyController = InAppWebViewInspectorScriptHistoryController(
+          historyManager,
+        );
         _scriptHistory = _historyController?.history ?? [];
         _historyController?.addListener(() {
           if (mounted) {
@@ -369,14 +377,16 @@ class InAppWebViewInspectorPanelState
       _historyController?.addScript(trimmedScript);
     }
 
-    _inspector.addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
-      webViewId: _activeWebViewId,
-      level: ConsoleMessageLevel.LOG,
-      message: '> $script',
-      source: null,
-      line: null,
-      timestamp: DateTime.now(),
-    ));
+    _inspector.addCustomConsoleLog(
+      InAppWebViewInspectorConsoleMessage(
+        webViewId: _activeWebViewId,
+        level: ConsoleMessageLevel.LOG,
+        message: '> $script',
+        source: null,
+        line: null,
+        timestamp: DateTime.now(),
+      ),
+    );
 
     _inspector.executeScript(script);
     _scriptController.clear();
@@ -399,6 +409,7 @@ class InAppWebViewInspectorPanelState
     _scriptFocusNode.dispose();
     _consoleLogsSubscription?.cancel();
     _networkLogsSubscription?.cancel();
+    _networkAutoStartSubscription?.cancel();
     _activeWebViewSubscription?.cancel();
     _webViewsSubscription?.cancel();
     _focusController?.dispose();
@@ -560,10 +571,13 @@ class InAppWebViewInspectorPanelState
                   const SizedBox(width: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 4, vertical: 0.5),
+                      horizontal: 4,
+                      vertical: 0.5,
+                    ),
                     decoration: BoxDecoration(
-                      color: (badgeColor ?? theme.errorColor)
-                          .withValues(alpha: 0.2),
+                      color: (badgeColor ?? theme.errorColor).withValues(
+                        alpha: 0.2,
+                      ),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -619,14 +633,36 @@ class InAppWebViewInspectorPanelState
         return [
           InAppWebViewInspectorNetworkTab(
             networkLogs: _networkLogs,
-            isMonitoringEnabled:
-                _inspector.isNetworkMonitoringEnabledFor(_activeWebViewId),
+            isMonitoringEnabled: _inspector.isNetworkMonitoringEnabledFor(
+              _activeWebViewId,
+            ),
             hasActiveWebView: _activeWebView != null,
             slowRequestThreshold: _config.slowRequestThreshold,
+            isAutoStartEnabled: _isNetworkAutoStartEnabled,
+            onAutoStartChanged: (enabled) {
+              _inspector.setNetworkAutoStart(enabled);
+              if (mounted) {
+                setState(() {
+                  _isNetworkAutoStartEnabled =
+                      _inspector.isNetworkAutoStartEnabled;
+                });
+              }
+            },
             onStartMonitoring: () async {
               if (_activeWebViewId.isNotEmpty) {
-                await _inspector
-                    .enableNetworkMonitoringForWebView(_activeWebViewId);
+                await _inspector.enableNetworkMonitoringForWebView(
+                  _activeWebViewId,
+                );
+                if (mounted) {
+                  setState(() {});
+                }
+              }
+            },
+            onStopMonitoring: () async {
+              if (_activeWebViewId.isNotEmpty) {
+                await _inspector.disableNetworkMonitoringForWebView(
+                  _activeWebViewId,
+                );
                 if (mounted) {
                   setState(() {});
                 }
@@ -661,18 +697,17 @@ class InAppWebViewInspectorPanelState
     }
   }
 
-  Widget _buildHistoryPopup(
-    Size panelSize,
-    InAppWebViewInspectorTheme theme,
-  ) {
+  Widget _buildHistoryPopup(Size panelSize, InAppWebViewInspectorTheme theme) {
     final availableWidth = math.max(0.0, panelSize.width - 16.0);
     final availableHeight = math.max(0.0, panelSize.height - 128.0);
     final popupHeight = math.min(
       InAppWebViewInspectorConstants.historyPopupHeight,
       math.max(80.0, availableHeight),
     );
-    final clampedHeight =
-        math.min(popupHeight, math.max(0.0, panelSize.height - 16.0));
+    final clampedHeight = math.min(
+      popupHeight,
+      math.max(0.0, panelSize.height - 16.0),
+    );
     final desiredTop = 76.0 + _inputFieldHeight.clamp(34.0, 140.0) + 4.0;
     final maxTop = math.max(8.0, panelSize.height - clampedHeight - 8.0);
     final top = desiredTop.clamp(8.0, maxTop).toDouble();
@@ -697,10 +732,7 @@ class InAppWebViewInspectorPanelState
     );
   }
 
-  Widget _buildDropdown(
-    Size panelSize,
-    InAppWebViewInspectorTheme theme,
-  ) {
+  Widget _buildDropdown(Size panelSize, InAppWebViewInspectorTheme theme) {
     final availableWidth = math.max(0.0, panelSize.width - 16.0);
     final availableHeight = math.max(0.0, panelSize.height - 52.0);
     final maxHeight = math.min(

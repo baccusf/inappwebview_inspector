@@ -2,6 +2,7 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../core/inappwebview_inspector.dart';
 import '../core/inappwebview_inspector_factory.dart';
 import '../core/inappwebview_inspector_interface.dart';
@@ -176,100 +177,104 @@ class _InAppWebViewInspectorFloatingButtonState
       top: currentPos.dy,
       child: ensureInspectorLocalizations(
         context,
-        Material(
-          color: Colors.transparent,
-          child: GestureDetector(
-            onTap: () {
-              final callback = widget.onPressed;
-              if (callback != null) {
-                callback();
-              } else {
-                InAppWebViewInspector.toggle();
-              }
-            },
-            onPanStart: (_) {
-              setState(() {
-                _isDragging = true;
-                _position = currentPos;
-              });
-            },
-            onPanUpdate: (details) {
-              setState(() {
-                _position = _clampPosition(
-                  (_position ?? currentPos) + details.delta,
-                  screenSize,
-                  safePadding,
-                );
-              });
-            },
-            onPanEnd: (_) {
-              setState(() {
-                _isDragging = false;
-                _position = _snapToEdge(
-                  _position ?? currentPos,
-                  screenSize,
-                  safePadding,
-                );
-              });
-            },
-            child: AnimatedScale(
-              scale: _isDragging ? 1.08 : 1.0,
-              duration: const Duration(milliseconds: 120),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: _buttonSize,
-                    height: _buttonSize,
-                    decoration: BoxDecoration(
-                      color: theme.surfaceElevated.withValues(alpha: 0.96),
-                      shape: BoxShape.circle,
-                      border: Border.all(
+        PointerInterceptor(
+          child: Material(
+            color: Colors.transparent,
+            child: GestureDetector(
+              onTap: () {
+                final callback = widget.onPressed;
+                if (callback != null) {
+                  callback();
+                } else {
+                  InAppWebViewInspector.toggle();
+                }
+              },
+              onPanStart: (_) {
+                setState(() {
+                  _isDragging = true;
+                  _position = currentPos;
+                });
+              },
+              onPanUpdate: (details) {
+                setState(() {
+                  _position = _clampPosition(
+                    (_position ?? currentPos) + details.delta,
+                    screenSize,
+                    safePadding,
+                  );
+                });
+              },
+              onPanEnd: (_) {
+                setState(() {
+                  _isDragging = false;
+                  _position = _snapToEdge(
+                    _position ?? currentPos,
+                    screenSize,
+                    safePadding,
+                  );
+                });
+              },
+              child: AnimatedScale(
+                scale: _isDragging ? 1.08 : 1.0,
+                duration: const Duration(milliseconds: 120),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: _buttonSize,
+                      height: _buttonSize,
+                      decoration: BoxDecoration(
+                        color: theme.surfaceElevated.withValues(alpha: 0.96),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color:
+                              totalErrors > 0 ? theme.errorColor : theme.accent,
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.28),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.bug_report,
                         color:
                             totalErrors > 0 ? theme.errorColor : theme.accent,
-                        width: 1.5,
+                        size: 22,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.28),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
                     ),
-                    child: Icon(
-                      Icons.bug_report,
-                      color: totalErrors > 0 ? theme.errorColor : theme.accent,
-                      size: 22,
-                    ),
-                  ),
-                  if (totalErrors > 0)
-                    Positioned(
-                      right: -3,
-                      top: -3,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1.5,
-                        ),
-                        constraints: const BoxConstraints(minWidth: 18),
-                        decoration: BoxDecoration(
-                          color: theme.errorColor,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: theme.surface, width: 1.2),
-                        ),
-                        child: Text(
-                          totalErrors > 99 ? '99+' : '$totalErrors',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
+                    if (totalErrors > 0)
+                      Positioned(
+                        right: -3,
+                        top: -3,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1.5,
+                          ),
+                          constraints: const BoxConstraints(minWidth: 18),
+                          decoration: BoxDecoration(
+                            color: theme.errorColor,
+                            borderRadius: BorderRadius.circular(10),
+                            border:
+                                Border.all(color: theme.surface, width: 1.2),
+                          ),
+                          child: Text(
+                            totalErrors > 99 ? '99+' : '$totalErrors',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

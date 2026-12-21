@@ -16,10 +16,12 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   final List<InAppWebViewInspectorConsoleMessage> _consoleLogs = [];
   final List<InAppWebViewInspectorNetworkLog> _networkLogs = [];
   final Set<String> _networkEnabledWebViews = <String>{};
+  final Set<String> _networkPausedWebViews = <String>{};
 
   String _activeWebViewId = '';
   bool _isInspectorVisible = false;
   bool _isInspectorEnabled = false;
+  bool _isNetworkAutoStartEnabled = false;
   bool _isDisposed = false;
 
   // Stream controllers for reactive updates
@@ -29,6 +31,8 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   final StreamController<List<InAppWebViewInspectorNetworkLog>>
       _networkLogsController =
       StreamController<List<InAppWebViewInspectorNetworkLog>>.broadcast();
+  final StreamController<bool> _networkAutoStartController =
+      StreamController<bool>.broadcast();
   final StreamController<String> _activeWebViewController =
       StreamController<String>.broadcast();
   final StreamController<bool> _visibilityController =
@@ -39,8 +43,9 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       _webViewsController =
       StreamController<Map<String, InAppWebViewInspectorInstance>>.broadcast();
 
-  InAppWebViewInspectorImpl(
-      [this._config = InAppWebViewInspectorConfig.defaultConfig]);
+  InAppWebViewInspectorImpl([
+    this._config = InAppWebViewInspectorConfig.defaultConfig,
+  ]) : _isNetworkAutoStartEnabled = _config.enableNetworkMonitoring;
 
   /// Current inspector configuration
   @override
@@ -54,6 +59,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   @override
   Stream<List<InAppWebViewInspectorNetworkLog>> get networkLogsStream =>
       _networkLogsController.stream;
+
+  @override
+  Stream<bool> get isNetworkAutoStartEnabledStream =>
+      _networkAutoStartController.stream;
 
   @override
   Stream<String> get activeWebViewIdStream => _activeWebViewController.stream;
@@ -76,7 +85,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
 
   @override
   void registerWebView(
-      String id, InAppWebViewController controller, String url) {
+    String id,
+    InAppWebViewController controller,
+    String url,
+  ) {
     _webViews[id] = InAppWebViewInspectorInstance(
       id: id,
       controller: controller,
@@ -104,7 +116,8 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       debugPrint('InAppWebViewInspector: Registered WebView $id');
     }
 
-    if (_config.enableNetworkMonitoring) {
+    _networkPausedWebViews.remove(id);
+    if (_isNetworkAutoStartEnabled) {
       unawaited(enableNetworkMonitoringForWebView(id));
     }
   }
@@ -113,6 +126,7 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   void unregisterWebView(String id) {
     _webViews.remove(id);
     _networkEnabledWebViews.remove(id);
+    _networkPausedWebViews.remove(id);
 
     if (_activeWebViewId == id) {
       _activeWebViewId = _webViews.keys.isNotEmpty ? _webViews.keys.first : '';
@@ -171,8 +185,9 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
         Map<String, InAppWebViewInspectorInstance>.unmodifiable(_webViews),
       );
 
-      if (_config.enableNetworkMonitoring ||
-          _networkEnabledWebViews.contains(id)) {
+      if (_networkEnabledWebViews.contains(id) ||
+          (_isNetworkAutoStartEnabled &&
+              !_networkPausedWebViews.contains(id))) {
         unawaited(enableNetworkMonitoringForWebView(id));
       }
     }
@@ -196,11 +211,61 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   }
 
   @override
+  void addConsoleLogs(String webViewId, List<ConsoleMessage> messages) {
+    if (messages.isEmpty) {
+      return;
+    }
+    final now = DateTime.now();
+    final converted = messages
+        .map(
+          (message) => InAppWebViewInspectorConsoleMessage(
+            webViewId: webViewId,
+            level: message.messageLevel,
+            message: message.message,
+            source: null,
+            line: null,
+            timestamp: now,
+          ),
+        )
+        .toList(growable: false);
+    addCustomConsoleLogs(converted);
+  }
+
+  @override
   void addCustomConsoleLog(InAppWebViewInspectorConsoleMessage message) {
     _addConsoleLogInternal(message);
 
     // Call custom callback if provided
     _config.onConsoleLog?.call(message);
+  }
+
+  @override
+  void addCustomConsoleLogs(
+    List<InAppWebViewInspectorConsoleMessage> messages,
+  ) {
+    if (messages.isEmpty) {
+      return;
+    }
+
+    for (final message in messages) {
+      _consoleLogs.insert(0, message);
+    }
+
+    if (_consoleLogs.length > _config.maxConsoleLogCount) {
+      _consoleLogs.removeRange(_config.maxConsoleLogCount, _consoleLogs.length);
+    }
+
+    _safeAdd(
+      _consoleLogsController,
+      List<InAppWebViewInspectorConsoleMessage>.unmodifiable(_consoleLogs),
+    );
+
+    final callback = _config.onConsoleLog;
+    if (callback != null) {
+      for (final message in messages) {
+        callback(message);
+      }
+    }
   }
 
   void _addConsoleLogInternal(InAppWebViewInspectorConsoleMessage consoleLog) {
@@ -250,10 +315,9 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   @override
   bool isNetworkMonitoringEnabledFor(String webViewId) {
     if (webViewId.isEmpty) {
-      return _config.enableNetworkMonitoring;
+      return false;
     }
-    return _config.enableNetworkMonitoring ||
-        _networkEnabledWebViews.contains(webViewId);
+    return _networkEnabledWebViews.contains(webViewId);
   }
 
   @override
@@ -263,12 +327,44 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       return false;
     }
 
+    _networkPausedWebViews.remove(webViewId);
     _networkEnabledWebViews.add(webViewId);
     return InAppWebViewInspectorNetworkService.installHook(
       webViewId: webViewId,
       controller: webView.controller,
       onLog: addNetworkLog,
     );
+  }
+
+  @override
+  Future<bool> disableNetworkMonitoringForWebView(String webViewId) async {
+    _networkEnabledWebViews.remove(webViewId);
+    if (webViewId.isNotEmpty) {
+      _networkPausedWebViews.add(webViewId);
+    }
+    final webView = _webViews[webViewId];
+    if (webView == null) {
+      return false;
+    }
+
+    return InAppWebViewInspectorNetworkService.uninstallHook(
+      controller: webView.controller,
+    );
+  }
+
+  @override
+  bool get isNetworkAutoStartEnabled => _isNetworkAutoStartEnabled;
+
+  @override
+  void setNetworkAutoStart(bool enabled) {
+    if (_isNetworkAutoStartEnabled == enabled) {
+      return;
+    }
+    _isNetworkAutoStartEnabled = enabled;
+    if (enabled) {
+      _networkPausedWebViews.clear();
+    }
+    _safeAdd(_networkAutoStartController, _isNetworkAutoStartEnabled);
   }
 
   @override
@@ -289,28 +385,33 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       // Use enhanced script wrapping for better DOM object handling
       final safeScript =
           InAppWebViewInspectorScriptUtils.wrapScriptForSafeSerialization(
-              normalizedScript);
+        normalizedScript,
+      );
 
       final wrappedScript = _config.enableBase64ScriptEncoding
           ? InAppWebViewInspectorScriptUtils.encodeScriptAsBase64Wrapper(
-              safeScript)
+              safeScript,
+            )
           : safeScript;
 
       // Execute the script and capture the result
-      final result = await activeWebView.controller
-          .evaluateJavascript(source: wrappedScript);
+      final result = await activeWebView.controller.evaluateJavascript(
+        source: wrappedScript,
+      );
 
       // Enhanced result handling
       if (result is Map && result['type'] == 'EXECUTION_ERROR') {
         final errorMessage = result['error']?.toString() ?? 'Unknown error';
-        addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
-          webViewId: _activeWebViewId,
-          level: ConsoleMessageLevel.ERROR,
-          message: '>> Error: $errorMessage',
-          source: 'InAppWebViewInspector',
-          line: 0,
-          timestamp: DateTime.now(),
-        ));
+        addCustomConsoleLog(
+          InAppWebViewInspectorConsoleMessage(
+            webViewId: _activeWebViewId,
+            level: ConsoleMessageLevel.ERROR,
+            message: '>> Error: $errorMessage',
+            source: 'InAppWebViewInspector',
+            line: 0,
+            timestamp: DateTime.now(),
+          ),
+        );
         _config.onError?.call(errorMessage, _activeWebViewId);
       } else if (_config.enableAutoResultLogging) {
         if (result != null) {
@@ -405,24 +506,28 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
           }
 
           // Add result message to console output with ">>" prefix
-          addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
-            webViewId: _activeWebViewId,
-            level: ConsoleMessageLevel.LOG,
-            message: '>> $resultString',
-            source: null,
-            line: null,
-            timestamp: DateTime.now(),
-          ));
+          addCustomConsoleLog(
+            InAppWebViewInspectorConsoleMessage(
+              webViewId: _activeWebViewId,
+              level: ConsoleMessageLevel.LOG,
+              message: '>> $resultString',
+              source: null,
+              line: null,
+              timestamp: DateTime.now(),
+            ),
+          );
         } else {
           // Show when result is explicitly null
-          addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
-            webViewId: _activeWebViewId,
-            level: ConsoleMessageLevel.LOG,
-            message: '>> null',
-            source: null,
-            line: null,
-            timestamp: DateTime.now(),
-          ));
+          addCustomConsoleLog(
+            InAppWebViewInspectorConsoleMessage(
+              webViewId: _activeWebViewId,
+              level: ConsoleMessageLevel.LOG,
+              message: '>> null',
+              source: null,
+              line: null,
+              timestamp: DateTime.now(),
+            ),
+          );
         }
       }
 
@@ -432,15 +537,19 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       // Enhanced error handling with suggestions
       final enhancedError =
           InAppWebViewInspectorScriptUtils.createEnhancedErrorMessage(
-              e.toString(), script);
-      addCustomConsoleLog(InAppWebViewInspectorConsoleMessage(
-        webViewId: _activeWebViewId,
-        level: ConsoleMessageLevel.ERROR,
-        message: enhancedError,
-        source: 'InAppWebViewInspector',
-        line: 0,
-        timestamp: DateTime.now(),
-      ));
+        e.toString(),
+        script,
+      );
+      addCustomConsoleLog(
+        InAppWebViewInspectorConsoleMessage(
+          webViewId: _activeWebViewId,
+          level: ConsoleMessageLevel.ERROR,
+          message: enhancedError,
+          source: 'InAppWebViewInspector',
+          line: 0,
+          timestamp: DateTime.now(),
+        ),
+      );
 
       // Call custom error callback if provided
       _config.onError?.call(enhancedError, _activeWebViewId);
@@ -536,6 +645,7 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
 
     _consoleLogsController.close();
     _networkLogsController.close();
+    _networkAutoStartController.close();
     _activeWebViewController.close();
     _visibilityController.close();
     _enabledController.close();

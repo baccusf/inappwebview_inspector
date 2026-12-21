@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-21
+
+### ⚡ Scroll Performance Improvements
+
+- **Header-Only Window Drag (`InAppWebViewInspectorWidget`)**:
+  - Restricted `onPanStart`/`onPanUpdate`/`onPanEnd` window drag gestures strictly to `InAppWebViewInspectorHeaderWidget`, eliminating GestureArena contention with `ListView` vertical scrolling inside the panel.
+- **Cached JSON Parsing & Lazy Large Payloads (`InAppWebViewInspectorJsonTreeView`, `InAppWebViewInspectorConsoleOutput`, `InAppWebViewInspectorNetworkTab`, `InAppWebViewInspectorStorageTab`)**:
+  - Added weak object-keyed (`Expando`) JSON parse caching (`tryParseJsonPayloadForObject`) for both positive and negative parse results so `ListView.itemBuilder` never repeats synchronous `jsonDecode` calls while scrolling.
+  - Lowered default list expansion depth (`initialExpandedDepth: 0` in console/storage rows) and deferred auto-parsing of large (>10 KB) JSON payloads behind an on-demand `Parse JSON` action.
+  - Memoized filtered log lists and error/bookmark/slow counters in Console and Network tabs so `build()` no longer scans full lists on every frame.
+- **Reduced PlatformView Compositing & Touch Bleed-Through**:
+  - Wrapped floating inspector overlay shells (`InAppWebViewInspectorWidget`, `InAppWebViewInspectorMinimalView`, `InAppWebViewInspectorFloatingButton`) with `PointerInterceptor` (`pointer_interceptor`) and applied `AlwaysScrollableScrollPhysics` + opaque pointer barrier on the panel body so scrolling inside the inspector never bleeds through to an underlying iOS `WKWebView` (`UiKitView`) or Web `HtmlElementView`.
+  - Wrapped `InAppWebViewInspectorPanel` (inside `InAppWebViewInspectorWidget`) and tab `ListView.separated` widgets in `RepaintBoundary`, and enabled `addAutomaticKeepAlives: false`.
+- **Batch Console Log APIs**:
+  - Added `addConsoleLogs(webViewId, messages)` and `addCustomConsoleLogs(messages)` on `InAppWebViewInspectorInterface`, `InAppWebViewInspectorImpl`, and `InAppWebViewInspector` so burst log ingestion performs a single list update and single stream emission.
+
+### ✨ Network Monitoring Stop & Runtime Auto-Start
+
+- **Stop & Resume Network Monitoring & Document-Start Capture**:
+  - Upgraded `InAppWebViewInspectorNetworkService.installHook` to register an `AT_DOCUMENT_START` `UserScript` with an early `flutterInAppWebViewPlatformReady` buffer so `fetch`/`XHR` requests fired during page load are captured reliably on reloads and navigations.
+  - Added `InAppWebViewInspectorNetworkService.uninstallHook(controller)` to disable capture (`__inappwebviewInspectorNetEnabled = false`), restore original `window.fetch` / `XMLHttpRequest.prototype` methods, remove the document-start `UserScript` group, and remove the JavaScript handler.
+  - Added `disableNetworkMonitoringForWebView(webViewId)` and static `InAppWebViewInspector.disableNetworkMonitoring(webViewId)`.
+  - Added a one-tap **Stop** control to `InAppWebViewInspectorNetworkTab` while preserving previously captured logs and allowing instant resume via **Start Monitoring**.
+- **Runtime Network Auto-Start Toggle**:
+  - Added `isNetworkAutoStartEnabled`, `setNetworkAutoStart(bool)`, and `isNetworkAutoStartEnabledStream` (initialized from `config.enableNetworkMonitoring`) so users can toggle automatic hook installation for new WebViews and navigations from the Network tab UI or API.
+- **8-Language Localizations, Example iOS 15+ Update & Tests**:
+  - Localized `stopMonitoring`, `autoStartLabel`, `autoStartTooltip`, and `parseLargeJsonLabel` across all 8 language presets (backward-compatible constructor defaults).
+  - Updated `example/ios` to iOS 15.0 deployment target + UIScene lifecycle and preserved network logs & auto-start across theme switches in `example/lib/main.dart`.
+  - Added unit and widget tests in `test/scroll_perf_and_network_controls_test.dart`.
+
+---
+
 ## [1.0.1] - 2026-12-21
 
 ### 🐛 Bug Fixes

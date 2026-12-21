@@ -15,6 +15,9 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
       StreamController.broadcast();
   final StreamController<List<InAppWebViewInspectorNetworkLog>>
       _networkLogsCtrl = StreamController.broadcast();
+  final StreamController<bool> _networkAutoStartCtrl =
+      StreamController.broadcast();
+  bool _networkAutoStart = false;
   final StreamController<String> _activeCtrl = StreamController.broadcast();
   final StreamController<bool> _visibleCtrl = StreamController.broadcast();
   final StreamController<bool> _enabledCtrl = StreamController.broadcast();
@@ -37,6 +40,10 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
   @override
   Stream<List<InAppWebViewInspectorNetworkLog>> get networkLogsStream =>
       _networkLogsCtrl.stream;
+
+  @override
+  Stream<bool> get isNetworkAutoStartEnabledStream =>
+      _networkAutoStartCtrl.stream;
 
   @override
   Stream<String> get activeWebViewIdStream => _activeCtrl.stream;
@@ -91,6 +98,22 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
   }
 
   @override
+  void addConsoleLogs(String webViewId, List<ConsoleMessage> messages) {
+    for (final msg in messages) {
+      addConsoleLog(webViewId, msg);
+    }
+  }
+
+  @override
+  void addCustomConsoleLogs(
+    List<InAppWebViewInspectorConsoleMessage> messages,
+  ) {
+    for (final msg in messages) {
+      addCustomConsoleLog(msg);
+    }
+  }
+
+  @override
   void clearConsoleLogs() {
     _logs.clear();
     _logsCtrl.add(const []);
@@ -116,8 +139,24 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
       false;
 
   @override
+  Future<bool> disableNetworkMonitoringForWebView(String webViewId) async =>
+      false;
+
+  @override
+  bool get isNetworkAutoStartEnabled => _networkAutoStart;
+
+  @override
+  void setNetworkAutoStart(bool enabled) {
+    _networkAutoStart = enabled;
+    _networkAutoStartCtrl.add(enabled);
+  }
+
+  @override
   void registerWebView(
-      String id, InAppWebViewController controller, String url) {}
+    String id,
+    InAppWebViewController controller,
+    String url,
+  ) {}
 
   @override
   void unregisterWebView(String id) {}
@@ -249,51 +288,56 @@ void main() {
       );
     });
 
-    test('English preset formats usage count and relative time without Korean',
-        () {
-      const en = InAppWebViewInspectorLocalizations.english;
-      final now = DateTime(2026, 12, 20, 12, 0, 0);
+    test(
+      'English preset formats usage count and relative time without Korean',
+      () {
+        const en = InAppWebViewInspectorLocalizations.english;
+        final now = DateTime(2026, 12, 20, 12, 0, 0);
 
-      expect(en.formatUsageCount(3), '3x');
-      expect(
-        en.formatTimeAgo(now.subtract(const Duration(seconds: 10)), now: now),
-        'Just now',
-      );
-      expect(
-        en.formatTimeAgo(now.subtract(const Duration(minutes: 5)), now: now),
-        '5m ago',
-      );
-      expect(
-        en.formatTimeAgo(now.subtract(const Duration(hours: 2)), now: now),
-        '2h ago',
-      );
-      expect(
-        en.formatTimeAgo(now.subtract(const Duration(days: 4)), now: now),
-        '4d ago',
-      );
-    });
+        expect(en.formatUsageCount(3), '3x');
+        expect(
+          en.formatTimeAgo(now.subtract(const Duration(seconds: 10)), now: now),
+          'Just now',
+        );
+        expect(
+          en.formatTimeAgo(now.subtract(const Duration(minutes: 5)), now: now),
+          '5m ago',
+        );
+        expect(
+          en.formatTimeAgo(now.subtract(const Duration(hours: 2)), now: now),
+          '2h ago',
+        );
+        expect(
+          en.formatTimeAgo(now.subtract(const Duration(days: 4)), now: now),
+          '4d ago',
+        );
+      },
+    );
 
-    test('custom localization constructor preserves backward compatibility',
-        () {
-      const custom = InAppWebViewInspectorLocalizations(
-        activeWebView: 'WebView:',
-        javascriptPlaceholder: 'JS...',
-        execute: 'Run',
-        history: 'Recent',
-        consoleOutput: 'Logs',
-        noHistory: 'Empty',
-        noWebViewAvailable: 'None',
-      );
+    test(
+      'custom localization constructor preserves backward compatibility',
+      () {
+        const custom = InAppWebViewInspectorLocalizations(
+          activeWebView: 'WebView:',
+          javascriptPlaceholder: 'JS...',
+          execute: 'Run',
+          history: 'Recent',
+          consoleOutput: 'Logs',
+          noHistory: 'Empty',
+          noWebViewAvailable: 'None',
+        );
 
-      expect(custom.title, 'WebView Inspector');
-      expect(custom.minimizeTooltip, 'Minimize');
-      expect(custom.formatUsageCount(2), '2x');
-    });
+        expect(custom.title, 'WebView Inspector');
+        expect(custom.minimizeTooltip, 'Minimize');
+        expect(custom.formatUsageCount(2), '2x');
+      },
+    );
   });
 
   group('Localized UI and interface abstraction', () {
-    testWidgets('English UI renders zero hardcoded Korean strings',
-        (tester) async {
+    testWidgets('English UI renders zero hardcoded Korean strings', (
+      tester,
+    ) async {
       InAppWebViewInspector.initializeDevelopment(
         localizations: InAppWebViewInspectorLocalizations.english,
       );
@@ -303,10 +347,7 @@ void main() {
         const MaterialApp(
           home: Scaffold(
             body: Stack(
-              children: [
-                SizedBox.expand(),
-                InAppWebViewInspectorWidget(),
-              ],
+              children: [SizedBox.expand(), InAppWebViewInspectorWidget()],
             ),
           ),
         ),
@@ -330,45 +371,46 @@ void main() {
     });
 
     testWidgets(
-        'widget works reactively with custom InAppWebViewInspectorInterface',
-        (tester) async {
-      final custom = _CustomInspector(
-        const InAppWebViewInspectorConfig(
-          localizations: InAppWebViewInspectorLocalizations.japanese,
-        ),
-      );
-      addTearDown(custom.dispose);
+      'widget works reactively with custom InAppWebViewInspectorInterface',
+      (tester) async {
+        final custom = _CustomInspector(
+          const InAppWebViewInspectorConfig(
+            localizations: InAppWebViewInspectorLocalizations.japanese,
+          ),
+        );
+        addTearDown(custom.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Stack(
-              children: [
-                const SizedBox.expand(),
-                InAppWebViewInspectorWidget(inspector: custom),
-              ],
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  const SizedBox.expand(),
+                  InAppWebViewInspectorWidget(inspector: custom),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Japanese localized UI from custom interface's config
-      expect(find.text('アクティブWebView:'), findsOneWidget);
-      expect(find.text('実行'), findsOneWidget);
+        // Japanese localized UI from custom interface's config
+        expect(find.text('アクティブWebView:'), findsOneWidget);
+        expect(find.text('実行'), findsOneWidget);
 
-      // Push a reactive log through the custom interface's stream
-      custom.addCustomConsoleLog(
-        InAppWebViewInspectorConsoleMessage(
-          webViewId: 'custom_wv',
-          level: ConsoleMessageLevel.LOG,
-          message: 'hello from custom interface',
-          timestamp: DateTime.now(),
-        ),
-      );
-      await tester.pumpAndSettle();
+        // Push a reactive log through the custom interface's stream
+        custom.addCustomConsoleLog(
+          InAppWebViewInspectorConsoleMessage(
+            webViewId: 'custom_wv',
+            level: ConsoleMessageLevel.LOG,
+            message: 'hello from custom interface',
+            timestamp: DateTime.now(),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('hello from custom interface'), findsOneWidget);
-    });
+        expect(find.text('hello from custom interface'), findsOneWidget);
+      },
+    );
   });
 }

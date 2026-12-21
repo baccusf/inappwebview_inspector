@@ -131,8 +131,9 @@ class _InAppWebViewInspectorInfoTabState
     if (activeWebView == null) {
       return;
     }
-    final normalized =
-        InAppWebViewInspectorPageInfoService.normalizeUrl(_urlController.text);
+    final normalized = InAppWebViewInspectorPageInfoService.normalizeUrl(
+      _urlController.text,
+    );
     if (normalized.isEmpty) {
       return;
     }
@@ -428,6 +429,7 @@ class _InAppWebViewInspectorInfoTabState
     final readyState = info.readyState.isEmpty ? '—' : info.readyState;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(8),
       children: [
         if (info.hasError) ...[

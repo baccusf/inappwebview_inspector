@@ -316,19 +316,25 @@ class _InAppWebViewInspectorStorageTabState
                                   Icons.storage_outlined,
                                   widget.localizations.noStorageEntries,
                                 )
-                              : ListView.separated(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 4,
+                              : RepaintBoundary(
+                                  child: ListView.separated(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    addAutomaticKeepAlives: false,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 4,
+                                    ),
+                                    itemCount: filtered.length,
+                                    separatorBuilder: (_, __) => Divider(
+                                      height: 1,
+                                      thickness: 0.5,
+                                      color:
+                                          theme.border.withValues(alpha: 0.6),
+                                    ),
+                                    itemBuilder: (context, index) =>
+                                        _buildEntryRow(filtered[index], theme),
                                   ),
-                                  itemCount: filtered.length,
-                                  separatorBuilder: (_, __) => Divider(
-                                    height: 1,
-                                    thickness: 0.5,
-                                    color: theme.border.withValues(alpha: 0.6),
-                                  ),
-                                  itemBuilder: (context, index) =>
-                                      _buildEntryRow(filtered[index], theme),
                                 ),
             ),
           ],
@@ -547,9 +553,7 @@ class _InAppWebViewInspectorStorageTabState
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       decoration: BoxDecoration(
         color: theme.surfaceSubtle,
-        border: Border(
-          top: BorderSide(color: theme.border, width: 0.8),
-        ),
+        border: Border(top: BorderSide(color: theme.border, width: 0.8)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -582,8 +586,10 @@ class _InAppWebViewInspectorStorageTabState
               GestureDetector(
                 onTap: _closeComposer,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.surfaceElevated,
                     borderRadius: BorderRadius.circular(5),
@@ -603,8 +609,10 @@ class _InAppWebViewInspectorStorageTabState
               GestureDetector(
                 onTap: _saveComposer,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.accent,
                     borderRadius: BorderRadius.circular(5),
@@ -662,7 +670,11 @@ class _InAppWebViewInspectorStorageTabState
     InAppWebViewInspectorTheme theme,
   ) {
     final parsedJson =
-        InAppWebViewInspectorJsonTreeView.tryParseJsonPayload(entry.value);
+        InAppWebViewInspectorJsonTreeView.tryParseJsonPayloadForObject(
+      entry,
+      entry.value,
+      maxLength: InAppWebViewInspectorJsonTreeView.defaultAutoParseMaxLength,
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
@@ -727,6 +739,7 @@ class _InAppWebViewInspectorStorageTabState
               rawText: entry.value,
               theme: theme,
               localizations: widget.localizations,
+              initialExpandedDepth: 0,
               onCopied: (_) => _showCopiedFeedback(),
             )
           else

@@ -8,13 +8,17 @@ import 'inappwebview_inspector_json_tree_view.dart';
 import 'inappwebview_inspector_theme.dart';
 
 /// DevTools Network tab for inspecting opt-in WebView `fetch` & `XHR` traffic,
-/// with method/error/slow filters, expandable JSON payload viewer, and cURL copy.
+/// with Start/Stop and Auto-start controls, method/error/slow filters, cached
+/// JSON payload viewer, and cURL copy.
 class InAppWebViewInspectorNetworkTab extends StatefulWidget {
   final List<InAppWebViewInspectorNetworkLog> networkLogs;
   final bool isMonitoringEnabled;
   final bool hasActiveWebView;
   final Duration slowRequestThreshold;
   final Future<void> Function() onStartMonitoring;
+  final Future<void> Function()? onStopMonitoring;
+  final bool isAutoStartEnabled;
+  final ValueChanged<bool>? onAutoStartChanged;
   final VoidCallback onClear;
   final InAppWebViewInspectorLocalizations localizations;
   final InAppWebViewInspectorTheme theme;
@@ -26,6 +30,9 @@ class InAppWebViewInspectorNetworkTab extends StatefulWidget {
     required this.hasActiveWebView,
     required this.slowRequestThreshold,
     required this.onStartMonitoring,
+    this.onStopMonitoring,
+    this.isAutoStartEnabled = false,
+    this.onAutoStartChanged,
     required this.onClear,
     required this.localizations,
     this.theme = InAppWebViewInspectorTheme.dark,
@@ -43,18 +50,83 @@ class _InAppWebViewInspectorNetworkTabState
   bool _slowOnly = false;
   bool _isSearchOpen = false;
   String _searchQuery = '';
-  bool _isEnabling = false;
+  bool _isTogglingMonitoring = false;
   String? _copiedBadgeText;
   Timer? _copiedTimer;
 
   final Set<String> _expandedIds = <String>{};
+  final Set<String> _manuallyParsedBodyKeys = <String>{};
+  final Map<String, Object?> _parsedBodyCache = <String, Object?>{};
   final TextEditingController _searchController = TextEditingController();
+
+  // Memoized derived state to avoid scanning all logs on every scroll frame.
+  List<InAppWebViewInspectorNetworkLog> _filteredLogs = const [];
+  int _errorCount = 0;
+  int _slowCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _recomputeDerivedState();
+  }
+
+  @override
+  void didUpdateWidget(covariant InAppWebViewInspectorNetworkTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.networkLogs, widget.networkLogs) ||
+        oldWidget.networkLogs.length != widget.networkLogs.length ||
+        oldWidget.slowRequestThreshold != widget.slowRequestThreshold) {
+      _recomputeDerivedState();
+    }
+  }
 
   @override
   void dispose() {
     _copiedTimer?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _recomputeDerivedState() {
+    final query = _searchQuery.trim().toLowerCase();
+    final filtered = <InAppWebViewInspectorNetworkLog>[];
+    var errorCount = 0;
+    var slowCount = 0;
+
+    for (final log in widget.networkLogs) {
+      final isSlow = log.isSlow(widget.slowRequestThreshold);
+      if (log.isError) {
+        errorCount++;
+      }
+      if (isSlow) {
+        slowCount++;
+      }
+
+      if (_errorsOnly && !log.isError) {
+        continue;
+      }
+      if (_slowOnly && !isSlow) {
+        continue;
+      }
+      if (_selectedMethod != null &&
+          log.method.toUpperCase() != _selectedMethod) {
+        continue;
+      }
+      if (query.isNotEmpty) {
+        final matchesUrl = log.url.toLowerCase().contains(query);
+        final matchesMethod = log.method.toLowerCase().contains(query);
+        final matchesStatus =
+            (log.statusCode?.toString() ?? 'err').toLowerCase().contains(query);
+        if (!matchesUrl && !matchesMethod && !matchesStatus) {
+          continue;
+        }
+      }
+      filtered.add(log);
+    }
+
+    _filteredLogs = filtered;
+    _errorCount = errorCount;
+    _slowCount = slowCount;
   }
 
   void _showCopiedFeedback() {
@@ -77,47 +149,51 @@ class _InAppWebViewInspectorNetworkTabState
   }
 
   Future<void> _handleStartMonitoring() async {
-    if (_isEnabling || !widget.hasActiveWebView) {
+    if (_isTogglingMonitoring || !widget.hasActiveWebView) {
       return;
     }
     setState(() {
-      _isEnabling = true;
+      _isTogglingMonitoring = true;
     });
     try {
       await widget.onStartMonitoring();
     } finally {
       if (mounted) {
         setState(() {
-          _isEnabling = false;
+          _isTogglingMonitoring = false;
         });
       }
     }
   }
 
-  List<InAppWebViewInspectorNetworkLog> _filteredLogs() {
-    final query = _searchQuery.trim().toLowerCase();
-    return widget.networkLogs.where((log) {
-      if (_errorsOnly && !log.isError) {
-        return false;
+  Future<void> _handleStopMonitoring() async {
+    final stopCallback = widget.onStopMonitoring;
+    if (_isTogglingMonitoring ||
+        !widget.hasActiveWebView ||
+        stopCallback == null) {
+      return;
+    }
+    setState(() {
+      _isTogglingMonitoring = true;
+    });
+    try {
+      await stopCallback();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isTogglingMonitoring = false;
+        });
       }
-      if (_slowOnly && !log.isSlow(widget.slowRequestThreshold)) {
-        return false;
-      }
-      if (_selectedMethod != null &&
-          log.method.toUpperCase() != _selectedMethod) {
-        return false;
-      }
-      if (query.isNotEmpty) {
-        final matchesUrl = log.url.toLowerCase().contains(query);
-        final matchesMethod = log.method.toLowerCase().contains(query);
-        final matchesStatus =
-            (log.statusCode?.toString() ?? 'err').toLowerCase().contains(query);
-        if (!matchesUrl && !matchesMethod && !matchesStatus) {
-          return false;
-        }
-      }
-      return true;
-    }).toList();
+    }
+  }
+
+  Object? _getCachedParsedBody(String cacheKey, String body) {
+    if (_parsedBodyCache.containsKey(cacheKey)) {
+      return _parsedBodyCache[cacheKey];
+    }
+    final parsed = InAppWebViewInspectorJsonTreeView.tryParseJsonPayload(body);
+    _parsedBodyCache[cacheKey] = parsed;
+    return parsed;
   }
 
   Color _methodColor(String method, InAppWebViewInspectorTheme theme) {
@@ -159,11 +235,6 @@ class _InAppWebViewInspectorNetworkTabState
   @override
   Widget build(BuildContext context) {
     final theme = widget.theme;
-    final filtered = _filteredLogs();
-    final errorCount = widget.networkLogs.where((l) => l.isError).length;
-    final slowCount = widget.networkLogs
-        .where((l) => l.isSlow(widget.slowRequestThreshold))
-        .length;
     final showOptInPrompt =
         !widget.isMonitoringEnabled && widget.networkLogs.isEmpty;
 
@@ -177,31 +248,35 @@ class _InAppWebViewInspectorNetworkTabState
         ),
         child: Column(
           children: [
-            _buildToolbar(theme, filtered.length),
+            _buildToolbar(theme, _filteredLogs.length, showOptInPrompt),
             if (_isSearchOpen) _buildSearchBar(theme),
             if (!showOptInPrompt)
-              _buildFilterChips(theme, errorCount, slowCount),
-            if (errorCount > 0 && !showOptInPrompt)
-              _buildErrorSummaryBanner(theme, errorCount),
+              _buildFilterChips(theme, _errorCount, _slowCount),
+            if (_errorCount > 0 && !showOptInPrompt)
+              _buildErrorSummaryBanner(theme, _errorCount),
             Divider(height: 1, thickness: 1, color: theme.border),
             Expanded(
               child: showOptInPrompt
                   ? _buildOptInPrompt(theme)
-                  : filtered.isEmpty
+                  : _filteredLogs.isEmpty
                       ? _buildEmptyState(theme)
-                      : ListView.separated(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 4,
+                      : RepaintBoundary(
+                          child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            addAutomaticKeepAlives: false,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            itemCount: _filteredLogs.length,
+                            separatorBuilder: (_, __) => Divider(
+                              height: 1,
+                              thickness: 0.5,
+                              color: theme.border.withValues(alpha: 0.6),
+                            ),
+                            itemBuilder: (context, index) =>
+                                _buildLogRow(_filteredLogs[index], theme),
                           ),
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, __) => Divider(
-                            height: 1,
-                            thickness: 0.5,
-                            color: theme.border.withValues(alpha: 0.6),
-                          ),
-                          itemBuilder: (context, index) =>
-                              _buildLogRow(filtered[index], theme),
                         ),
             ),
           ],
@@ -210,7 +285,11 @@ class _InAppWebViewInspectorNetworkTabState
     );
   }
 
-  Widget _buildToolbar(InAppWebViewInspectorTheme theme, int visibleCount) {
+  Widget _buildToolbar(
+    InAppWebViewInspectorTheme theme,
+    int visibleCount,
+    bool showOptInPrompt,
+  ) {
     return Container(
       height: 30,
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -223,83 +302,148 @@ class _InAppWebViewInspectorNetworkTabState
       ),
       child: Row(
         children: [
-          Text(
-            widget.localizations.tabNetwork,
-            style: TextStyle(
-              color: theme.textPrimary,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(
-              color: theme.surfaceSubtle,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              '$visibleCount',
-              style: TextStyle(
-                color: theme.textSecondary,
-                fontSize: 9.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          if (widget.isMonitoringEnabled)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-              decoration: BoxDecoration(
-                color: theme.logColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
-              ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 5.5,
-                    height: 5.5,
-                    decoration: BoxDecoration(
-                      color: theme.logColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
                   Text(
-                    widget.localizations.monitoringActive,
+                    widget.localizations.tabNetwork,
                     style: TextStyle(
-                      color: theme.logColor,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
+                      color: theme.textPrimary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const SizedBox(width: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$visibleCount',
+                      style: TextStyle(
+                        color: theme.textSecondary,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  if (widget.isMonitoringEnabled) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.logColor.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: theme.logColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            widget.localizations.monitoringActive,
+                            style: TextStyle(
+                              color: theme.logColor,
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (widget.onStopMonitoring != null &&
+                        widget.hasActiveWebView) ...[
+                      const SizedBox(width: 4),
+                      GestureDetector(
+                        onTap: _handleStopMonitoring,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.errorColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: theme.errorColor.withValues(alpha: 0.7),
+                              width: 0.7,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.stop_circle_outlined,
+                                size: 10,
+                                color: theme.errorColor,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                widget.localizations.stopMonitoring,
+                                style: TextStyle(
+                                  color: theme.errorColor,
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ] else if (widget.hasActiveWebView &&
+                      widget.networkLogs.isNotEmpty) ...[
+                    GestureDetector(
+                      onTap: _handleStartMonitoring,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.accentSoft,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: theme.accent, width: 0.7),
+                        ),
+                        child: Text(
+                          widget.localizations.startMonitoring,
+                          style: TextStyle(
+                            color: theme.accent,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (!showOptInPrompt &&
+                      widget.onAutoStartChanged != null) ...[
+                    const SizedBox(width: 4),
+                    _buildAutoStartPill(theme, compact: true),
+                  ],
                 ],
               ),
-            )
-          else if (widget.hasActiveWebView && widget.networkLogs.isNotEmpty)
-            GestureDetector(
-              onTap: _handleStartMonitoring,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                decoration: BoxDecoration(
-                  color: theme.accentSoft,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: theme.accent, width: 0.7),
-                ),
-                child: Text(
-                  widget.localizations.startMonitoring,
-                  style: TextStyle(
-                    color: theme.accent,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
             ),
-          const Spacer(),
+          ),
+          const SizedBox(width: 4),
           if (_copiedBadgeText != null) ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -316,7 +460,7 @@ class _InAppWebViewInspectorNetworkTabState
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
           ],
           Tooltip(
             message: widget.localizations.searchTooltip,
@@ -328,6 +472,7 @@ class _InAppWebViewInspectorNetworkTabState
                   if (!_isSearchOpen) {
                     _searchController.clear();
                     _searchQuery = '';
+                    _recomputeDerivedState();
                   }
                 });
               },
@@ -348,6 +493,8 @@ class _InAppWebViewInspectorNetworkTabState
               borderRadius: BorderRadius.circular(4),
               onTap: () {
                 _expandedIds.clear();
+                _manuallyParsedBodyKeys.clear();
+                _parsedBodyCache.clear();
                 widget.onClear();
               },
               child: Padding(
@@ -361,6 +508,54 @@ class _InAppWebViewInspectorNetworkTabState
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAutoStartPill(
+    InAppWebViewInspectorTheme theme, {
+    required bool compact,
+  }) {
+    final isActive = widget.isAutoStartEnabled;
+    final callback = widget.onAutoStartChanged;
+
+    return Tooltip(
+      message: widget.localizations.autoStartTooltip,
+      child: GestureDetector(
+        onTap: callback == null ? null : () => callback(!isActive),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 5 : 10,
+            vertical: compact ? 1.5 : 5,
+          ),
+          decoration: BoxDecoration(
+            color: isActive ? theme.accentSoft : theme.surfaceSubtle,
+            borderRadius: BorderRadius.circular(compact ? 10 : 7),
+            border: Border.all(
+              color: isActive ? theme.accent : theme.border,
+              width: 0.8,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isActive ? Icons.autorenew : Icons.sync_disabled,
+                size: compact ? 10 : 12,
+                color: isActive ? theme.accent : theme.textSecondary,
+              ),
+              const SizedBox(width: 3),
+              Text(
+                widget.localizations.autoStartLabel,
+                style: TextStyle(
+                  color: isActive ? theme.accent : theme.textSecondary,
+                  fontSize: compact ? 8.5 : 10,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -387,6 +582,7 @@ class _InAppWebViewInspectorNetworkTabState
                 onChanged: (value) {
                   setState(() {
                     _searchQuery = value;
+                    _recomputeDerivedState();
                   });
                 },
                 style: TextStyle(color: theme.textPrimary, fontSize: 11),
@@ -405,6 +601,7 @@ class _InAppWebViewInspectorNetworkTabState
                   _searchController.clear();
                   setState(() {
                     _searchQuery = '';
+                    _recomputeDerivedState();
                   });
                 },
                 child: Padding(
@@ -441,6 +638,7 @@ class _InAppWebViewInspectorNetworkTabState
                 _selectedMethod = null;
                 _errorsOnly = false;
                 _slowOnly = false;
+                _recomputeDerivedState();
               });
             },
           ),
@@ -453,6 +651,7 @@ class _InAppWebViewInspectorNetworkTabState
             onTap: () {
               setState(() {
                 _errorsOnly = !_errorsOnly;
+                _recomputeDerivedState();
               });
             },
           ),
@@ -467,6 +666,7 @@ class _InAppWebViewInspectorNetworkTabState
             onTap: () {
               setState(() {
                 _slowOnly = !_slowOnly;
+                _recomputeDerivedState();
               });
             },
           ),
@@ -480,6 +680,7 @@ class _InAppWebViewInspectorNetworkTabState
               onTap: () {
                 setState(() {
                   _selectedMethod = _selectedMethod == method ? null : method;
+                  _recomputeDerivedState();
                 });
               },
             ),
@@ -532,6 +733,7 @@ class _InAppWebViewInspectorNetworkTabState
       onTap: () {
         setState(() {
           _errorsOnly = !_errorsOnly;
+          _recomputeDerivedState();
         });
       },
       child: Container(
@@ -588,26 +790,39 @@ class _InAppWebViewInspectorNetworkTabState
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
-            GestureDetector(
-              onTap: widget.hasActiveWebView ? _handleStartMonitoring : null,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                decoration: BoxDecoration(
-                  color: widget.hasActiveWebView
-                      ? theme.accent
-                      : theme.accent.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                child: Text(
-                  widget.localizations.startMonitoring,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                GestureDetector(
+                  onTap:
+                      widget.hasActiveWebView ? _handleStartMonitoring : null,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: widget.hasActiveWebView
+                          ? theme.accent
+                          : theme.accent.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Text(
+                      widget.localizations.startMonitoring,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                if (widget.onAutoStartChanged != null)
+                  _buildAutoStartPill(theme, compact: false),
+              ],
             ),
           ],
         ),
@@ -662,9 +877,7 @@ class _InAppWebViewInspectorNetworkTabState
             ? theme.errorColor.withValues(alpha: 0.08)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(4),
-        border: Border(
-          left: BorderSide(color: statusColor, width: 2.5),
-        ),
+        border: Border(left: BorderSide(color: statusColor, width: 2.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -803,8 +1016,10 @@ class _InAppWebViewInspectorNetworkTabState
               GestureDetector(
                 onTap: () => _copyText(log.toCurlCommand()),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.accentSoft,
                     borderRadius: BorderRadius.circular(4),
@@ -843,9 +1058,10 @@ class _InAppWebViewInspectorNetworkTabState
           if (log.requestBody != null) ...[
             const SizedBox(height: 6),
             _buildBodyBlock(
-              widget.localizations.requestBodyLabel,
-              log.requestBody!,
-              theme,
+              cacheKey: '${log.id}:req',
+              title: widget.localizations.requestBodyLabel,
+              body: log.requestBody!,
+              theme: theme,
             ),
           ],
           if (log.responseHeaders.isNotEmpty) ...[
@@ -859,9 +1075,10 @@ class _InAppWebViewInspectorNetworkTabState
           if (log.responseBody != null) ...[
             const SizedBox(height: 6),
             _buildBodyBlock(
-              widget.localizations.responseBodyLabel,
-              log.responseBody!,
-              theme,
+              cacheKey: '${log.id}:res',
+              title: widget.localizations.responseBodyLabel,
+              body: log.responseBody!,
+              theme: theme,
             ),
           ],
         ],
@@ -912,13 +1129,18 @@ class _InAppWebViewInspectorNetworkTabState
     );
   }
 
-  Widget _buildBodyBlock(
-    String title,
-    String body,
-    InAppWebViewInspectorTheme theme,
-  ) {
+  Widget _buildBodyBlock({
+    required String cacheKey,
+    required String title,
+    required String body,
+    required InAppWebViewInspectorTheme theme,
+  }) {
+    final isManuallyParsed = _manuallyParsedBodyKeys.contains(cacheKey);
+    final isDeferredLargeJson = !isManuallyParsed &&
+        InAppWebViewInspectorJsonTreeView.isLargeJsonPayload(body);
     final parsedJson =
-        InAppWebViewInspectorJsonTreeView.tryParseJsonPayload(body);
+        isDeferredLargeJson ? null : _getCachedParsedBody(cacheKey, body);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -946,7 +1168,51 @@ class _InAppWebViewInspectorNetworkTabState
             rawText: body,
             theme: theme,
             localizations: widget.localizations,
+            initialExpandedDepth: 1,
             onCopied: (_) => _showCopiedFeedback(),
+          )
+        else if (isDeferredLargeJson)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _manuallyParsedBodyKeys.add(cacheKey);
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.accentSoft,
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: theme.accent, width: 0.8),
+                  ),
+                  child: Text(
+                    '${widget.localizations.parseLargeJsonLabel} (${(body.length / 1024).toStringAsFixed(1)}KB)',
+                    style: TextStyle(
+                      color: theme.accent,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                body.length > 160 ? '${body.substring(0, 160)}...' : body,
+                style: TextStyle(
+                  color: theme.textSecondary,
+                  fontSize: 10,
+                  fontFamily: 'monospace',
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           )
         else
           Text(

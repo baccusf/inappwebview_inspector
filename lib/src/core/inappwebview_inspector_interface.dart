@@ -14,7 +14,10 @@ abstract class InAppWebViewInspectorInterface {
   /// - Makes the WebView visible in the inspector
   /// - Sets this WebView as active if it's the first one registered
   void registerWebView(
-      String id, InAppWebViewController controller, String url);
+    String id,
+    InAppWebViewController controller,
+    String url,
+  );
 
   /// Unregister a WebView instance
   void unregisterWebView(String id);
@@ -31,8 +34,14 @@ abstract class InAppWebViewInspectorInterface {
   /// Add console log message
   void addConsoleLog(String webViewId, ConsoleMessage message);
 
+  /// Add multiple console log messages in a single batch (single stream emission).
+  void addConsoleLogs(String webViewId, List<ConsoleMessage> messages);
+
   /// Add custom console log message
   void addCustomConsoleLog(InAppWebViewInspectorConsoleMessage message);
+
+  /// Add multiple custom console log messages in a single batch (single stream emission).
+  void addCustomConsoleLogs(List<InAppWebViewInspectorConsoleMessage> messages);
 
   /// Execute JavaScript in active WebView
   Future<void> executeScript(String script);
@@ -51,6 +60,18 @@ abstract class InAppWebViewInspectorInterface {
 
   /// Installs the opt-in `fetch`/`XHR` network hook on [webViewId].
   Future<bool> enableNetworkMonitoringForWebView(String webViewId);
+
+  /// Stops network monitoring and uninstalls the JS hook on [webViewId].
+  ///
+  /// Existing captured logs are preserved.
+  Future<bool> disableNetworkMonitoringForWebView(String webViewId);
+
+  /// Whether newly registered WebViews and navigations automatically enable
+  /// network monitoring. Initialized from `config.enableNetworkMonitoring`.
+  bool get isNetworkAutoStartEnabled;
+
+  /// Updates the runtime auto-start setting for WebView network monitoring.
+  void setNetworkAutoStart(bool enabled);
 
   /// Get current console logs
   List<InAppWebViewInspectorConsoleMessage> get consoleLogs;
@@ -96,6 +117,9 @@ abstract class InAppWebViewInspectorInterface {
 
   /// Reactive stream of captured network logs
   Stream<List<InAppWebViewInspectorNetworkLog>> get networkLogsStream;
+
+  /// Reactive stream of the network auto-start setting
+  Stream<bool> get isNetworkAutoStartEnabledStream;
 
   /// Reactive stream of active WebView ID
   Stream<String> get activeWebViewIdStream;

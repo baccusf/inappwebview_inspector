@@ -5,9 +5,41 @@ import 'package:flutter/services.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 import 'inappwebview_inspector_theme.dart';
 
+class _CachedJsonParseResult {
+  final String source;
+  final Object? parsed;
+  final bool skippedBecauseTooLarge;
+
+  const _CachedJsonParseResult({
+    required this.source,
+    required this.parsed,
+    required this.skippedBecauseTooLarge,
+  });
+}
+
 /// Collapsible, syntax-highlighted JSON tree viewer for structured console
 /// outputs and script evaluation results.
 class InAppWebViewInspectorJsonTreeView extends StatefulWidget {
+  /// Default maximum payload length (10 KB) automatically parsed during list
+  /// scrolling. Larger payloads require an explicit tap to parse.
+  static const int defaultAutoParseMaxLength = 10 * 1024;
+
+  static final Expando<_CachedJsonParseResult> _objectParseCache =
+      Expando<_CachedJsonParseResult>(
+    'inappwebview_inspector_json_parse_cache',
+  );
+
+  /// Counter incremented every time `jsonDecode` is actually invoked.
+  /// Exposed strictly for unit tests verifying parse caching.
+  @visibleForTesting
+  static int debugJsonDecodeCount = 0;
+
+  /// Resets [debugJsonDecodeCount] to zero for deterministic tests.
+  @visibleForTesting
+  static void resetDebugJsonDecodeCount() {
+    debugJsonDecodeCount = 0;
+  }
+
   /// Parsed JSON object (`Map`) or array (`List`).
   final Object data;
 
@@ -36,13 +68,38 @@ class InAppWebViewInspectorJsonTreeView extends StatefulWidget {
     this.onCopied,
   });
 
-  /// Attempts to parse a console message as a JSON object (`Map`) or array
-  /// (`List`), stripping a leading `>> ` result prefix if present.
-  static Object? tryParseJsonPayload(String message) {
+  static String _stripResultPrefix(String message) {
     var trimmed = message.trim();
     if (trimmed.startsWith('>> ')) {
       trimmed = trimmed.substring(3).trim();
     }
+    return trimmed;
+  }
+
+  /// Fast O(1) structural check for whether [message] appears to be a JSON
+  /// object or array without invoking `jsonDecode`.
+  static bool looksLikeJsonPayload(String message) {
+    final trimmed = _stripResultPrefix(message);
+    if (trimmed.length < 2) {
+      return false;
+    }
+    final first = trimmed[0];
+    final last = trimmed[trimmed.length - 1];
+    return (first == '{' && last == '}') || (first == '[' && last == ']');
+  }
+
+  /// Returns `true` when [message] looks like JSON and exceeds [maxLength].
+  static bool isLargeJsonPayload(
+    String message, {
+    int maxLength = defaultAutoParseMaxLength,
+  }) {
+    return message.length > maxLength && looksLikeJsonPayload(message);
+  }
+
+  /// Attempts to parse a console message as a JSON object (`Map`) or array
+  /// (`List`), stripping a leading `>> ` result prefix if present.
+  static Object? tryParseJsonPayload(String message) {
+    final trimmed = _stripResultPrefix(message);
     if (trimmed.length < 2) {
       return null;
     }
@@ -51,6 +108,7 @@ class InAppWebViewInspectorJsonTreeView extends StatefulWidget {
       return null;
     }
     try {
+      debugJsonDecodeCount++;
       final decoded = jsonDecode(trimmed);
       if (decoded is Map || decoded is List) {
         return decoded;
@@ -59,6 +117,45 @@ class InAppWebViewInspectorJsonTreeView extends StatefulWidget {
       return null;
     }
     return null;
+  }
+
+  /// Parses [message] as JSON and weakly caches both positive and negative
+  /// results per [cacheKey] object so `ListView.itemBuilder` never repeats
+  /// synchronous `jsonDecode` calls while scrolling.
+  ///
+  /// When [maxLength] is non-null and `message.length > maxLength`, skips
+  /// decoding and returns `null` until called without a size cap.
+  static Object? tryParseJsonPayloadForObject(
+    Object cacheKey,
+    String message, {
+    int? maxLength,
+  }) {
+    final cached = _objectParseCache[cacheKey];
+    if (cached != null && cached.source == message) {
+      if (!cached.skippedBecauseTooLarge) {
+        return cached.parsed;
+      }
+      if (maxLength != null && message.length > maxLength) {
+        return null;
+      }
+    }
+
+    if (maxLength != null && message.length > maxLength) {
+      _objectParseCache[cacheKey] = _CachedJsonParseResult(
+        source: message,
+        parsed: null,
+        skippedBecauseTooLarge: true,
+      );
+      return null;
+    }
+
+    final parsed = tryParseJsonPayload(message);
+    _objectParseCache[cacheKey] = _CachedJsonParseResult(
+      source: message,
+      parsed: parsed,
+      skippedBecauseTooLarge: false,
+    );
+    return parsed;
   }
 
   @override
@@ -140,12 +237,7 @@ class _InAppWebViewInspectorJsonTreeViewState
             ),
           )
         else
-          _buildNode(
-            keyLabel: null,
-            value: widget.data,
-            path: '',
-            depth: 0,
-          ),
+          _buildNode(keyLabel: null, value: widget.data, path: '', depth: 0),
       ],
     );
   }
@@ -328,7 +420,9 @@ class _InAppWebViewInspectorJsonTreeViewState
   }
 
   TextSpan _buildPrimitiveSpan(
-      Object? value, InAppWebViewInspectorTheme theme) {
+    Object? value,
+    InAppWebViewInspectorTheme theme,
+  ) {
     if (value == null) {
       return TextSpan(
         text: 'null',
