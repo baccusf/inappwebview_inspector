@@ -7,6 +7,7 @@ import '../core/inappwebview_inspector_factory.dart';
 import '../core/inappwebview_inspector_interface.dart';
 import '../utils/inappwebview_inspector_constants.dart';
 import 'inappwebview_inspector_header_widget.dart';
+import 'inappwebview_inspector_localization_wrapper.dart';
 import 'inappwebview_inspector_minimal_view.dart';
 import 'inappwebview_inspector_overlay_manager.dart';
 import 'inappwebview_inspector_panel.dart';
@@ -239,163 +240,167 @@ class _InAppWebViewInspectorWidgetState
 
     final theme = _theme;
 
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final safeAreaSize =
-              Size(constraints.maxWidth, constraints.maxHeight);
-          _safeAreaSize = safeAreaSize;
+    return ensureInspectorLocalizations(
+      context,
+      SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final safeAreaSize =
+                Size(constraints.maxWidth, constraints.maxHeight);
+            _safeAreaSize = safeAreaSize;
 
-          final targetSize =
-              _sizeMode.getSize(safeAreaSize, constraints.maxWidth);
-          final targetPosition =
-              _sizeMode == InAppWebViewInspectorSizeMode.maximized
-                  ? Offset.zero
-                  : _clampPosition(_position, targetSize, safeAreaSize);
+            final targetSize =
+                _sizeMode.getSize(safeAreaSize, constraints.maxWidth);
+            final targetPosition =
+                _sizeMode == InAppWebViewInspectorSizeMode.maximized
+                    ? Offset.zero
+                    : _clampPosition(_position, targetSize, safeAreaSize);
 
-          if (_maximizedSize != safeAreaSize ||
-              _size != targetSize ||
-              _position != targetPosition) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) {
-                return;
-              }
-              if (_maximizedSize != safeAreaSize ||
-                  _size != targetSize ||
-                  _position != targetPosition) {
-                setState(() {
-                  _maximizedSize = safeAreaSize;
-                  _size = targetSize;
-                  _position = targetPosition;
-                });
-              }
-            });
-          }
-
-          if (_sizeMode == InAppWebViewInspectorSizeMode.minimal) {
-            return InAppWebViewInspectorMinimalView(
-              position: targetPosition,
-              size: targetSize,
-              hasActiveWebViews: _hasActiveWebViews,
-              hasConsoleErrors: _errorCount > 0,
-              errorCount: _errorCount,
-              theme: theme,
-              onPanStart: (_) {
-                setState(() {
-                  _isDragging = true;
-                });
-              },
-              onPanUpdate: (details) {
-                if (_isDragging) {
+            if (_maximizedSize != safeAreaSize ||
+                _size != targetSize ||
+                _position != targetPosition) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) {
+                  return;
+                }
+                if (_maximizedSize != safeAreaSize ||
+                    _size != targetSize ||
+                    _position != targetPosition) {
                   setState(() {
-                    _position = _clampPosition(
-                      _position + details.delta,
-                      targetSize,
-                      safeAreaSize,
-                    );
+                    _maximizedSize = safeAreaSize;
+                    _size = targetSize;
+                    _position = targetPosition;
                   });
                 }
-              },
-              onPanEnd: (_) {
-                setState(() {
-                  _isDragging = false;
-                });
-              },
-              onRestore: () => _setSizeMode(_previousSizeMode),
-            );
-          }
+              });
+            }
 
-          return Stack(
-            children: [
-              Positioned(
-                left: targetPosition.dx,
-                top: targetPosition.dy,
-                child: SizedBox(
-                  width: targetSize.width,
-                  height: targetSize.height,
-                  child: GestureDetector(
-                    onPanStart: (_) {
-                      setState(() {
-                        _isDragging = true;
-                      });
-                      _panelKey.currentState?.dismissPopups();
-                      FocusScope.of(context).unfocus();
-                    },
-                    onPanUpdate: (details) {
-                      if (_isDragging) {
-                        setState(() {
-                          _position = _clampPosition(
-                            _position + details.delta,
-                            targetSize,
-                            safeAreaSize,
-                          );
-                        });
-                      }
-                    },
-                    onPanEnd: (_) {
-                      setState(() {
-                        _isDragging = false;
-                      });
-                    },
+            if (_sizeMode == InAppWebViewInspectorSizeMode.minimal) {
+              return InAppWebViewInspectorMinimalView(
+                position: targetPosition,
+                size: targetSize,
+                hasActiveWebViews: _hasActiveWebViews,
+                hasConsoleErrors: _errorCount > 0,
+                errorCount: _errorCount,
+                theme: theme,
+                onPanStart: (_) {
+                  setState(() {
+                    _isDragging = true;
+                  });
+                },
+                onPanUpdate: (details) {
+                  if (_isDragging) {
+                    setState(() {
+                      _position = _clampPosition(
+                        _position + details.delta,
+                        targetSize,
+                        safeAreaSize,
+                      );
+                    });
+                  }
+                },
+                onPanEnd: (_) {
+                  setState(() {
+                    _isDragging = false;
+                  });
+                },
+                onRestore: () => _setSizeMode(_previousSizeMode),
+              );
+            }
+
+            return Stack(
+              children: [
+                Positioned(
+                  left: targetPosition.dx,
+                  top: targetPosition.dy,
+                  child: SizedBox(
+                    width: targetSize.width,
+                    height: targetSize.height,
                     child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
+                      onPanStart: (_) {
+                        setState(() {
+                          _isDragging = true;
+                        });
+                        _panelKey.currentState?.dismissPopups();
                         FocusScope.of(context).unfocus();
                       },
-                      child: Container(
-                        width: targetSize.width,
-                        height: targetSize.height,
-                        decoration: BoxDecoration(
-                          color: theme.surface.withValues(alpha: theme.opacity),
-                          borderRadius:
-                              BorderRadius.circular(theme.borderRadius),
-                          border: Border.all(color: theme.border, width: 1),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.32),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.14),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius:
-                              BorderRadius.circular(theme.borderRadius - 1),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: Column(
-                              children: [
-                                InAppWebViewInspectorHeaderWidget(
-                                  currentSizeMode: _sizeMode,
-                                  localizations: _config.localizations,
-                                  theme: theme,
-                                  onMinimize: () => _setSizeMode(
-                                    InAppWebViewInspectorSizeMode.minimal,
-                                  ),
-                                  onMedium: () => _setSizeMode(
-                                    InAppWebViewInspectorSizeMode.medium,
-                                  ),
-                                  onMaximize: () => _setSizeMode(
-                                    InAppWebViewInspectorSizeMode.maximized,
-                                  ),
-                                  onClose: _inspector.hideInspector,
-                                ),
-                                Expanded(
-                                  child: InAppWebViewInspectorPanel(
-                                    key: _panelKey,
-                                    inspector: _inspector,
-                                    config: _config,
+                      onPanUpdate: (details) {
+                        if (_isDragging) {
+                          setState(() {
+                            _position = _clampPosition(
+                              _position + details.delta,
+                              targetSize,
+                              safeAreaSize,
+                            );
+                          });
+                        }
+                      },
+                      onPanEnd: (_) {
+                        setState(() {
+                          _isDragging = false;
+                        });
+                      },
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          FocusScope.of(context).unfocus();
+                        },
+                        child: Container(
+                          width: targetSize.width,
+                          height: targetSize.height,
+                          decoration: BoxDecoration(
+                            color:
+                                theme.surface.withValues(alpha: theme.opacity),
+                            borderRadius:
+                                BorderRadius.circular(theme.borderRadius),
+                            border: Border.all(color: theme.border, width: 1),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.32),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.14),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius:
+                                BorderRadius.circular(theme.borderRadius - 1),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: Column(
+                                children: [
+                                  InAppWebViewInspectorHeaderWidget(
+                                    currentSizeMode: _sizeMode,
+                                    localizations: _config.localizations,
                                     theme: theme,
-                                    isDragging: _isDragging,
-                                    showSurfaceBackground: false,
+                                    onMinimize: () => _setSizeMode(
+                                      InAppWebViewInspectorSizeMode.minimal,
+                                    ),
+                                    onMedium: () => _setSizeMode(
+                                      InAppWebViewInspectorSizeMode.medium,
+                                    ),
+                                    onMaximize: () => _setSizeMode(
+                                      InAppWebViewInspectorSizeMode.maximized,
+                                    ),
+                                    onClose: _inspector.hideInspector,
                                   ),
-                                ),
-                              ],
+                                  Expanded(
+                                    child: InAppWebViewInspectorPanel(
+                                      key: _panelKey,
+                                      inspector: _inspector,
+                                      config: _config,
+                                      theme: theme,
+                                      isDragging: _isDragging,
+                                      showSurfaceBackground: false,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -403,10 +408,10 @@ class _InAppWebViewInspectorWidgetState
                     ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'inappwebview_inspector_floating_button.dart';
+import 'inappwebview_inspector_localization_wrapper.dart';
 import 'inappwebview_inspector_theme.dart';
 import 'inappwebview_inspector_widget.dart';
 import '../core/inappwebview_inspector_interface.dart';
@@ -66,6 +67,21 @@ class InAppWebViewInspectorOverlayManager {
     }
   }
 
+  /// Safely removes and disposes an [OverlayEntry], even if the host [Overlay]
+  /// has already been unmounted.
+  static void _removeAndDisposeEntry(OverlayEntry entry) {
+    try {
+      entry.remove();
+    } catch (_) {
+      // Entry was never inserted into an Overlay
+    }
+    try {
+      entry.dispose();
+    } catch (_) {
+      // Entry was already disposed
+    }
+  }
+
   /// Hide inspector overlay
   static void hideInspector() {
     _contextSearchTimer?.cancel();
@@ -74,10 +90,7 @@ class InAppWebViewInspectorOverlayManager {
     final entry = _overlayEntry;
     _overlayEntry = null;
     if (entry != null) {
-      if (entry.mounted) {
-        entry.remove();
-      }
-      entry.dispose();
+      _removeAndDisposeEntry(entry);
     }
   }
 
@@ -162,10 +175,7 @@ class InAppWebViewInspectorOverlayManager {
     final entry = _floatingButtonEntry;
     _floatingButtonEntry = null;
     if (entry != null) {
-      if (entry.mounted) {
-        entry.remove();
-      }
-      entry.dispose();
+      _removeAndDisposeEntry(entry);
     }
   }
 
@@ -201,10 +211,7 @@ class InAppWebViewInspectorOverlayManager {
         _floatingButtonEntry = null;
       }
       if (entry != null) {
-        if (entry.mounted) {
-          entry.remove();
-        }
-        entry.dispose();
+        _removeAndDisposeEntry(entry);
       }
     }
   }
@@ -354,10 +361,13 @@ class InAppWebViewInspectorOverlayManager {
           if (_manualWidgetCount > 0) {
             return const SizedBox.shrink();
           }
-          return InAppWebViewInspectorWidget(
-            key: _overlayManagedKey,
-            inspector: inspector,
-            config: config,
+          return ensureInspectorLocalizations(
+            context,
+            InAppWebViewInspectorWidget(
+              key: _overlayManagedKey,
+              inspector: inspector,
+              config: config,
+            ),
           );
         },
       );
@@ -378,10 +388,7 @@ class InAppWebViewInspectorOverlayManager {
         _overlayEntry = null;
       }
       if (entry != null) {
-        if (entry.mounted) {
-          entry.remove();
-        }
-        entry.dispose();
+        _removeAndDisposeEntry(entry);
       }
       _discoveredContext = null;
       _showSetupGuidance();
