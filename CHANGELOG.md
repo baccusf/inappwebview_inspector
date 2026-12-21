@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-21
+
+### 🐛 Bug Fixes
+
+- **iOS Swift Package Manager (`Package.swift`) Compatibility**:
+  - Added the required `FlutterFramework` local package and target dependency to `ios/inappwebview_inspector/Package.swift` for Flutter 3.38+ Swift Package Manager host apps.
+
+---
+
 ## [1.1.1] - 2026-12-21
 
 ### 🐛 Bug Fixes & Platform Support
