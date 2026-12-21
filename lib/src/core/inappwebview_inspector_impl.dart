@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'inappwebview_inspector_interface.dart';
+import 'inappwebview_inspector_network_log.dart';
+import '../services/inappwebview_inspector_network_service.dart';
 import '../utils/inappwebview_inspector_script_utils.dart';
 import '../ui/inappwebview_inspector_overlay_manager.dart';
 
@@ -12,6 +14,8 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
 
   final Map<String, InAppWebViewInspectorInstance> _webViews = {};
   final List<InAppWebViewInspectorConsoleMessage> _consoleLogs = [];
+  final List<InAppWebViewInspectorNetworkLog> _networkLogs = [];
+  final Set<String> _networkEnabledWebViews = <String>{};
 
   String _activeWebViewId = '';
   bool _isInspectorVisible = false;
@@ -22,6 +26,9 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   final StreamController<List<InAppWebViewInspectorConsoleMessage>>
       _consoleLogsController =
       StreamController<List<InAppWebViewInspectorConsoleMessage>>.broadcast();
+  final StreamController<List<InAppWebViewInspectorNetworkLog>>
+      _networkLogsController =
+      StreamController<List<InAppWebViewInspectorNetworkLog>>.broadcast();
   final StreamController<String> _activeWebViewController =
       StreamController<String>.broadcast();
   final StreamController<bool> _visibilityController =
@@ -43,6 +50,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   @override
   Stream<List<InAppWebViewInspectorConsoleMessage>> get consoleLogsStream =>
       _consoleLogsController.stream;
+
+  @override
+  Stream<List<InAppWebViewInspectorNetworkLog>> get networkLogsStream =>
+      _networkLogsController.stream;
 
   @override
   Stream<String> get activeWebViewIdStream => _activeWebViewController.stream;
@@ -92,11 +103,16 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
     if (_config.debugMode) {
       debugPrint('InAppWebViewInspector: Registered WebView $id');
     }
+
+    if (_config.enableNetworkMonitoring) {
+      unawaited(enableNetworkMonitoringForWebView(id));
+    }
   }
 
   @override
   void unregisterWebView(String id) {
     _webViews.remove(id);
+    _networkEnabledWebViews.remove(id);
 
     if (_activeWebViewId == id) {
       _activeWebViewId = _webViews.keys.isNotEmpty ? _webViews.keys.first : '';
@@ -154,6 +170,11 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
         _webViewsController,
         Map<String, InAppWebViewInspectorInstance>.unmodifiable(_webViews),
       );
+
+      if (_config.enableNetworkMonitoring ||
+          _networkEnabledWebViews.contains(id)) {
+        unawaited(enableNetworkMonitoringForWebView(id));
+      }
     }
   }
 
@@ -201,6 +222,52 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
     _safeAdd(
       _consoleLogsController,
       List<InAppWebViewInspectorConsoleMessage>.unmodifiable(_consoleLogs),
+    );
+  }
+
+  @override
+  void addNetworkLog(InAppWebViewInspectorNetworkLog log) {
+    _networkLogs.insert(0, log);
+    if (_networkLogs.length > _config.maxNetworkLogCount) {
+      _networkLogs.removeRange(_config.maxNetworkLogCount, _networkLogs.length);
+    }
+    _safeAdd(
+      _networkLogsController,
+      List<InAppWebViewInspectorNetworkLog>.unmodifiable(_networkLogs),
+    );
+    _config.onNetworkLog?.call(log);
+  }
+
+  @override
+  void clearNetworkLogs() {
+    _networkLogs.clear();
+    _safeAdd(
+      _networkLogsController,
+      List<InAppWebViewInspectorNetworkLog>.unmodifiable(_networkLogs),
+    );
+  }
+
+  @override
+  bool isNetworkMonitoringEnabledFor(String webViewId) {
+    if (webViewId.isEmpty) {
+      return _config.enableNetworkMonitoring;
+    }
+    return _config.enableNetworkMonitoring ||
+        _networkEnabledWebViews.contains(webViewId);
+  }
+
+  @override
+  Future<bool> enableNetworkMonitoringForWebView(String webViewId) async {
+    final webView = _webViews[webViewId];
+    if (webView == null) {
+      return false;
+    }
+
+    _networkEnabledWebViews.add(webViewId);
+    return InAppWebViewInspectorNetworkService.installHook(
+      webViewId: webViewId,
+      controller: webView.controller,
+      onLog: addNetworkLog,
     );
   }
 
@@ -385,6 +452,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       List.unmodifiable(_consoleLogs);
 
   @override
+  List<InAppWebViewInspectorNetworkLog> get networkLogs =>
+      List.unmodifiable(_networkLogs);
+
+  @override
   String get activeWebViewId => _activeWebViewId;
 
   @override
@@ -464,6 +535,7 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
     InAppWebViewInspectorOverlayManager.dispose();
 
     _consoleLogsController.close();
+    _networkLogsController.close();
     _activeWebViewController.close();
     _visibilityController.close();
     _enabledController.close();

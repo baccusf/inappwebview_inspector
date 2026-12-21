@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'inappwebview_inspector_interface.dart';
 import 'inappwebview_inspector_factory.dart';
+import 'inappwebview_inspector_network_log.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 import '../ui/inappwebview_inspector_overlay_manager.dart';
 import '../ui/inappwebview_inspector_theme.dart';
@@ -40,11 +41,15 @@ class InAppWebViewInspector {
     bool enableAutoResultLogging = true,
     bool enableScriptHistory = true,
     int maxScriptHistoryCount = 15,
+    bool enableNetworkMonitoring = false,
+    int maxNetworkLogCount = 200,
+    Duration slowRequestThreshold = const Duration(seconds: 3),
     InAppWebViewInspectorLocalizations localizations =
         InAppWebViewInspectorLocalizations.english,
     InAppWebViewInspectorTheme theme = InAppWebViewInspectorTheme.dark,
     Function(String script, String webViewId)? onScriptExecuted,
     Function(InAppWebViewInspectorConsoleMessage log)? onConsoleLog,
+    Function(InAppWebViewInspectorNetworkLog log)? onNetworkLog,
     Function(String error, String webViewId)? onError,
   }) {
     final config = InAppWebViewInspectorConfig(
@@ -55,10 +60,14 @@ class InAppWebViewInspector {
       enableBase64ScriptEncoding: true,
       enableScriptHistory: enableScriptHistory,
       maxScriptHistoryCount: maxScriptHistoryCount,
+      enableNetworkMonitoring: enableNetworkMonitoring,
+      maxNetworkLogCount: maxNetworkLogCount,
+      slowRequestThreshold: slowRequestThreshold,
       localizations: localizations,
       theme: theme,
       onScriptExecuted: onScriptExecuted,
       onConsoleLog: onConsoleLog,
+      onNetworkLog: onNetworkLog,
       onError: onError,
     );
 
@@ -85,11 +94,15 @@ class InAppWebViewInspector {
     int maxConsoleLogCount = 500,
     bool enableScriptHistory = true,
     int maxScriptHistoryCount = 15,
+    bool enableNetworkMonitoring = false,
+    int maxNetworkLogCount = 200,
+    Duration slowRequestThreshold = const Duration(seconds: 3),
     InAppWebViewInspectorLocalizations localizations =
         InAppWebViewInspectorLocalizations.english,
     InAppWebViewInspectorTheme theme = InAppWebViewInspectorTheme.dark,
     Function(String script, String webViewId)? onScriptExecuted,
     Function(InAppWebViewInspectorConsoleMessage log)? onConsoleLog,
+    Function(InAppWebViewInspectorNetworkLog log)? onNetworkLog,
     Function(String error, String webViewId)? onError,
   }) {
     initialize(
@@ -98,10 +111,14 @@ class InAppWebViewInspector {
       enableAutoResultLogging: true,
       enableScriptHistory: enableScriptHistory,
       maxScriptHistoryCount: maxScriptHistoryCount,
+      enableNetworkMonitoring: enableNetworkMonitoring,
+      maxNetworkLogCount: maxNetworkLogCount,
+      slowRequestThreshold: slowRequestThreshold,
       localizations: localizations,
       theme: theme,
       onScriptExecuted: onScriptExecuted,
       onConsoleLog: onConsoleLog,
+      onNetworkLog: onNetworkLog,
       onError: onError,
     );
   }
@@ -299,4 +316,46 @@ class InAppWebViewInspector {
   /// Check if inspector is enabled
   static bool get isEnabled =>
       isInitialized ? instance.isInspectorEnabled : false;
+
+  /// Show a draggable floating button overlay to toggle the inspector.
+  static void showFloatingButton({
+    InAppWebViewInspectorTheme? theme,
+    VoidCallback? onPressed,
+    Alignment initialAlignment = Alignment.bottomRight,
+  }) {
+    if (!isInitialized) {
+      return;
+    }
+    InAppWebViewInspectorOverlayManager.showFloatingButton(
+      inspector: instance,
+      theme: theme ?? instance.config.theme,
+      onPressed: onPressed,
+      initialAlignment: initialAlignment,
+    );
+  }
+
+  /// Hide the floating inspector toggle button overlay.
+  static void hideFloatingButton() {
+    InAppWebViewInspectorOverlayManager.hideFloatingButton();
+  }
+
+  /// Check if the floating debug button overlay is currently visible.
+  static bool get isFloatingButtonVisible =>
+      InAppWebViewInspectorOverlayManager.isFloatingButtonVisible;
+
+  /// Enable opt-in `fetch`/`XHR` network monitoring for [webViewId].
+  static Future<bool> enableNetworkMonitoring(String webViewId) async {
+    if (!isInitialized) {
+      return false;
+    }
+    return instance.enableNetworkMonitoringForWebView(webViewId);
+  }
+
+  /// Clear all captured network request logs.
+  static void clearNetworkLogs() {
+    if (!isInitialized) {
+      return;
+    }
+    instance.clearNetworkLogs();
+  }
 }

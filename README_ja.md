@@ -291,21 +291,43 @@ InAppWebViewInspector.initializeProduction(
 
 `InAppWebViewInspectorTheme.dark` / `light`（または `copyWith`）で見た目をカスタマイズでき、`InAppWebViewInspectorPanel` をボトムシート・デバッグ画面・`flutter_inspector_kit` の `customTab` などにそのまま埋め込めます。
 
-フローティングオーバーレイ（`InAppWebViewInspectorWidget`）と埋め込みパネル（`InAppWebViewInspectorPanel`）の両方で3つの DevTools タブを利用できます：
+フローティングオーバーレイ（`InAppWebViewInspectorWidget`）と埋め込みパネル（`InAppWebViewInspectorPanel`）の両方で4つの DevTools タブを利用できます：
 - **Console（コンソール）**: レベルフィルター、キーワード検索、ブックマーク、コピー、スクリプト履歴、JSON Tree ビューアー
+- **Network（ネットワーク・オプトイン）**: WebView 内の `fetch` / `XMLHttpRequest` をキャプチャ（`enableNetworkMonitoring: true` またはパネル内の **監視を開始** ボタンで有効化）、メソッド・エラー・遅延（`SLOW`）フィルター、JSON Tree 詳細、ワンクリック **cURL コピー**
 - **Storage（ストレージ）**: `localStorage`、`sessionStorage`、`Cookies` の一覧表示・検索・コピー・追加・編集・削除・一括クリア（JSON 値はツリー表示対応）
 - **Info（情報）**: 戻る/進む/再読み込み、URL 入力移動、ページ・環境メタ情報（タイトル、URL、読み込み状態、ビューポート/DPR、DOM ノード数、読み込み時間、User Agent）
 
 ```dart
-// ダーク / ライト / カスタムテーマ
+// ダーク / ライト / カスタムテーマ + オプトイン・ネットワーク監視
 InAppWebViewInspector.initializeDevelopment(
   theme: InAppWebViewInspectorTheme.light, // デフォルト: .dark
+  enableNetworkMonitoring: true, // オプトイン（デフォルト: false）
+  slowRequestThreshold: const Duration(seconds: 3),
 );
 
 // ボトムシートや flutter_inspector_kit の customTab に直接埋め込み
 const InAppWebViewInspectorPanel(
-  initialTab: InAppWebViewInspectorTab.console, // .storage / .info 指定可能
+  initialTab: InAppWebViewInspectorTab.console, // .network / .storage / .info 指定可能
 );
+```
+
+### エントリトリガー（WebView ラッパー不要）
+
+`InAppWebView` をラップせずに、さまざまな方法でインスペクターを起動できます：
+
+```dart
+// 1. 隠しマルチタップジェスチャー（ロゴやバージョン表記などに設定）
+InAppWebViewInspectorGestureTrigger(
+  tapCount: 5,
+  window: const Duration(seconds: 2),
+  enabled: kDebugMode,
+  child: const Text('My App v1.0.0'),
+);
+
+// 2. ドラッグ＆エッジスナップ対応フローティングボタン（エラー件数バッジ付き）
+InAppWebViewInspector.showFloatingButton();
+// 非表示:
+InAppWebViewInspector.hideFloatingButton();
 ```
 
 ### 高度なカスタム設定

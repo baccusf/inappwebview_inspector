@@ -331,21 +331,43 @@ if (kDebugMode) {
 
 Customize the DevTools appearance with `InAppWebViewInspectorTheme.dark` / `light` (or `copyWith`), and embed `InAppWebViewInspectorPanel` anywhere—such as a bottom sheet, dedicated debug screen, or `flutter_inspector_kit`'s `customTab`.
 
-Both the floating overlay (`InAppWebViewInspectorWidget`) and embedded `InAppWebViewInspectorPanel` include three built-in DevTools tabs:
+Both the floating overlay (`InAppWebViewInspectorWidget`) and embedded `InAppWebViewInspectorPanel` include four built-in DevTools tabs:
 - **Console**: Level filters (`All`, `LOG`, `WARN`, `ERR`, `DBG`), keyword search, bookmarks, copy, script history, and interactive JSON Tree Viewer
+- **Network** *(Opt-in)*: Capture WebView `fetch` & `XMLHttpRequest` traffic (`enableNetworkMonitoring: true` or via the in-panel **Start Monitoring** button), method/error/slow filters, `SLOW` badge, error summary banner, JSON Tree payload inspection, and one-click **Copy cURL**
 - **Storage**: Inspect, search, copy, add, edit, delete, and clear `localStorage`, `sessionStorage`, and `Cookies` (with inline JSON Tree preview for JSON values)
 - **Info**: Back/Forward/Reload navigation, editable URL bar (`Go`), and live page/environment diagnostics (`Title`, `URL`, `Ready State`, `Viewport/DPR`, `DOM Nodes`, `Load Time`, `User Agent`)
 
 ```dart
-// Dark / Light / Custom theme
+// Dark / Light / Custom theme + optional Opt-in Network monitoring
 InAppWebViewInspector.initializeDevelopment(
   theme: InAppWebViewInspectorTheme.light, // or .dark (default)
+  enableNetworkMonitoring: true, // opt-in (default: false)
+  slowRequestThreshold: const Duration(seconds: 3),
 );
 
 // Embed directly in a BottomSheet or flutter_inspector_kit customTab
 const InAppWebViewInspectorPanel(
-  initialTab: InAppWebViewInspectorTab.console, // or .storage / .info
+  initialTab: InAppWebViewInspectorTab.console, // .network / .storage / .info
 );
+```
+
+### Entry Triggers (No WebView Wrapper Needed)
+
+Open the inspector effortlessly without wrapping `InAppWebView`:
+
+```dart
+// 1. Hidden multi-tap gesture on any widget (e.g. logo or version text)
+InAppWebViewInspectorGestureTrigger(
+  tapCount: 5,
+  window: const Duration(seconds: 2),
+  enabled: kDebugMode,
+  child: const Text('My App v1.0.0'),
+);
+
+// 2. Draggable, edge-snapping floating debug button with live error badge
+InAppWebViewInspector.showFloatingButton();
+// Later:
+InAppWebViewInspector.hideFloatingButton();
 ```
 
 ### Language Configuration

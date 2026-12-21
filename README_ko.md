@@ -297,21 +297,43 @@ if (!kReleaseMode) {
 
 `InAppWebViewInspectorTheme.dark` / `light`(또는 `copyWith`)로 테마를 커스터마이징하고, 바텀시트·전용 디버그 화면·`flutter_inspector_kit`의 `customTab` 등에 `InAppWebViewInspectorPanel`을 바로 임베드할 수 있습니다.
 
-플로팅 오버레이(`InAppWebViewInspectorWidget`)와 임베드 패널(`InAppWebViewInspectorPanel`) 모두 3개의 DevTools 탭을 기본 제공합니다:
+플로팅 오버레이(`InAppWebViewInspectorWidget`)와 임베드 패널(`InAppWebViewInspectorPanel`) 모두 4개의 DevTools 탭을 기본 제공합니다:
 - **Console(콘솔)**: 레벨 필터(`전체`, `LOG`, `WARN`, `ERR`, `DBG`), 키워드 검색, 북마크, 복사, 스크립트 히스토리, 접이식 JSON Tree 뷰어
+- **Network(네트워크, Opt-in)**: WebView 내부 `fetch` / `XMLHttpRequest` 캡처(`enableNetworkMonitoring: true` 또는 패널 내 **모니터링 시작** 버튼으로 선택 활성화), 메서드·에러·느린 요청(`SLOW`) 필터, 에러 요약 배너, JSON Tree 요청/응답 상세, 원클릭 **cURL 복사**
 - **Storage(스토리지)**: `localStorage`, `sessionStorage`, `Cookies` 조회·검색·복사·추가·수정·삭제·전체 삭제 (JSON 값은 인라인 트리 뷰어 지원)
 - **Info(정보)**: 뒤로/앞으로/새로고침, URL 직접 이동(`Go`) 및 페이지·환경 정보(`제목`, `URL`, `로드 상태`, `뷰포트/DPR`, `DOM 노드 수`, `로드 시간`, `User Agent`)
 
 ```dart
-// 다크 / 라이트 / 커스텀 테마 설정
+// 다크 / 라이트 / 커스텀 테마 및 Opt-in 네트워크 모니터링 설정
 InAppWebViewInspector.initializeDevelopment(
   theme: InAppWebViewInspectorTheme.light, // 기본값: .dark
+  enableNetworkMonitoring: true, // Opt-in (기본값: false)
+  slowRequestThreshold: const Duration(seconds: 3),
 );
 
 // 바텀시트 또는 flutter_inspector_kit customTab에 직접 임베드
 const InAppWebViewInspectorPanel(
-  initialTab: InAppWebViewInspectorTab.console, // .storage / .info 지정 가능
+  initialTab: InAppWebViewInspectorTab.console, // .network / .storage / .info 지정 가능
 );
+```
+
+### 진입 트리거 (WebView 래핑 없음)
+
+`InAppWebView`를 래핑하지 않고도 원하는 방식으로 인스펙터를 열 수 있습니다:
+
+```dart
+// 1. 숨은 멀티탭 제스처 (로고, 버전 텍스트 등 원하는 위젯에 부착)
+InAppWebViewInspectorGestureTrigger(
+  tapCount: 5,
+  window: const Duration(seconds: 2),
+  enabled: kDebugMode,
+  child: const Text('My App v1.0.0'),
+);
+
+// 2. 드래그 & 좌우 엣지 스냅 플로팅 버튼 (실시간 에러 뱃지 포함)
+InAppWebViewInspector.showFloatingButton();
+// 숨기기:
+InAppWebViewInspector.hideFloatingButton();
 ```
 
 ### 고급 사용자 정의 구성

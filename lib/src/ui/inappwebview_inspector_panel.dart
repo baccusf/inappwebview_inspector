@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../core/inappwebview_inspector_factory.dart';
 import '../core/inappwebview_inspector_interface.dart';
+import '../core/inappwebview_inspector_network_log.dart';
 import '../services/inappwebview_inspector_script_history.dart';
 import '../services/inappwebview_inspector_script_history_manager.dart';
 import '../utils/inappwebview_inspector_constants.dart';
@@ -14,6 +15,7 @@ import 'inappwebview_inspector_console_output.dart';
 import 'inappwebview_inspector_focus_controller.dart';
 import 'inappwebview_inspector_history_popup.dart';
 import 'inappwebview_inspector_info_tab.dart';
+import 'inappwebview_inspector_network_tab.dart';
 import 'inappwebview_inspector_script_history_controller.dart';
 import 'inappwebview_inspector_storage_tab.dart';
 import 'inappwebview_inspector_theme.dart';
@@ -22,6 +24,7 @@ import 'inappwebview_inspector_webview_selector.dart';
 /// Available DevTools tabs inside [InAppWebViewInspectorPanel].
 enum InAppWebViewInspectorTab {
   console,
+  network,
   storage,
   info,
 }
@@ -92,11 +95,14 @@ class InAppWebViewInspectorPanelState
 
   StreamSubscription<List<InAppWebViewInspectorConsoleMessage>>?
       _consoleLogsSubscription;
+  StreamSubscription<List<InAppWebViewInspectorNetworkLog>>?
+      _networkLogsSubscription;
   StreamSubscription<String>? _activeWebViewSubscription;
   StreamSubscription<Map<String, InAppWebViewInspectorInstance>>?
       _webViewsSubscription;
 
   List<InAppWebViewInspectorConsoleMessage> _consoleLogs = [];
+  List<InAppWebViewInspectorNetworkLog> _networkLogs = [];
   String _activeWebViewId = '';
   Map<String, InAppWebViewInspectorInstance> _webViews = {};
 
@@ -161,6 +167,14 @@ class InAppWebViewInspectorPanelState
       }
     });
 
+    _networkLogsSubscription = _inspector.networkLogsStream.listen((logs) {
+      if (mounted) {
+        setState(() {
+          _networkLogs = logs;
+        });
+      }
+    });
+
     _activeWebViewSubscription = _inspector.activeWebViewIdStream.listen((id) {
       if (mounted) {
         setState(() {
@@ -178,6 +192,7 @@ class InAppWebViewInspectorPanelState
     });
 
     _consoleLogs = _inspector.consoleLogs;
+    _networkLogs = _inspector.networkLogs;
     _activeWebViewId = _inspector.activeWebViewId;
     _webViews = _inspector.webViews;
   }
@@ -382,6 +397,7 @@ class InAppWebViewInspectorPanelState
     _consoleScrollController.dispose();
     _scriptFocusNode.dispose();
     _consoleLogsSubscription?.cancel();
+    _networkLogsSubscription?.cancel();
     _activeWebViewSubscription?.cancel();
     _webViewsSubscription?.cancel();
     _focusController?.dispose();
@@ -395,6 +411,7 @@ class InAppWebViewInspectorPanelState
     final errorCount = _consoleLogs
         .where((log) => log.level == ConsoleMessageLevel.ERROR)
         .length;
+    final networkErrorCount = _networkLogs.where((log) => log.isError).length;
 
     return Container(
       color: widget.showSurfaceBackground ? theme.surface : Colors.transparent,
@@ -416,7 +433,7 @@ class InAppWebViewInspectorPanelState
                     localizations: _localizations,
                     theme: theme,
                   ),
-                  _buildTabBar(theme, errorCount),
+                  _buildTabBar(theme, errorCount, networkErrorCount),
                   ..._buildActiveTabBody(context, theme),
                 ],
               ),
@@ -431,7 +448,11 @@ class InAppWebViewInspectorPanelState
     );
   }
 
-  Widget _buildTabBar(InAppWebViewInspectorTheme theme, int errorCount) {
+  Widget _buildTabBar(
+    InAppWebViewInspectorTheme theme,
+    int errorCount,
+    int networkErrorCount,
+  ) {
     return Container(
       height: 30,
       margin: const EdgeInsets.fromLTRB(8, 0, 8, 2),
@@ -448,6 +469,15 @@ class InAppWebViewInspectorPanelState
             icon: Icons.terminal,
             label: _localizations.tabConsole,
             badgeCount: errorCount,
+            badgeColor: theme.errorColor,
+            theme: theme,
+          ),
+          const SizedBox(width: 2),
+          _buildTabItem(
+            tab: InAppWebViewInspectorTab.network,
+            icon: Icons.swap_horiz,
+            label: _localizations.tabNetwork,
+            badgeCount: networkErrorCount,
             badgeColor: theme.errorColor,
             theme: theme,
           ),
@@ -573,6 +603,28 @@ class InAppWebViewInspectorPanelState
             consoleLogs: _consoleLogs,
             scrollController: _consoleScrollController,
             onClear: _inspector.clearConsoleLogs,
+            localizations: _localizations,
+            theme: theme,
+          ),
+        ];
+      case InAppWebViewInspectorTab.network:
+        return [
+          InAppWebViewInspectorNetworkTab(
+            networkLogs: _networkLogs,
+            isMonitoringEnabled:
+                _inspector.isNetworkMonitoringEnabledFor(_activeWebViewId),
+            hasActiveWebView: _activeWebView != null,
+            slowRequestThreshold: _config.slowRequestThreshold,
+            onStartMonitoring: () async {
+              if (_activeWebViewId.isNotEmpty) {
+                await _inspector
+                    .enableNetworkMonitoringForWebView(_activeWebViewId);
+                if (mounted) {
+                  setState(() {});
+                }
+              }
+            },
+            onClear: _inspector.clearNetworkLogs,
             localizations: _localizations,
             theme: theme,
           ),
