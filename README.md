@@ -70,7 +70,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.4.0
+  inappwebview_inspector: ^1.0.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -573,7 +573,13 @@ The inspector comes with 15+ ready-to-use JavaScript snippets:
 - **📋 Real-time Logs**: Color-coded console output with timestamps
 - **🔄 Resizable Interface**: Toggle between compact and maximized modes
 
-## 🔄 Migration Guide: Upgrading to v0.4.0
+## 🔄 Migration Guide: Upgrading to v1.0.0
+
+### ✨ What's New in v1.0.0
+
+- **Modern DevTools UI & Themes**: Built-in `InAppWebViewInspectorTheme.dark` / `light` presets (`copyWith` customizable) and refreshed DevTools chrome.
+- **4-Tab DevTools Panel (`InAppWebViewInspectorPanel`)**: Embeddable panel shared by the floating overlay and custom containers (BottomSheet, debug screens, `flutter_inspector_kit` `customTab`), featuring **Console** (filters, search, bookmarks, copy, JSON Tree Viewer), **Network** *(opt-in `fetch`/`XHR` capture, `SLOW` badge, cURL copy)*, **Storage** (`localStorage` / `sessionStorage` / `Cookies` CRUD), and **Info** (navigation bar + page/device diagnostics).
+- **Zero-Wrapper Entry Triggers**: `InAppWebViewInspectorGestureTrigger` (hidden multi-tap) and `InAppWebViewInspector.showFloatingButton()` / `hideFloatingButton()`.
 
 ### ✨ What's New in v0.4.0
 
@@ -588,13 +594,13 @@ The inspector comes with 15+ ready-to-use JavaScript snippets:
 - **Release-Mode Safety & Full Config Wiring**: All static convenience methods safely no-op when uninitialized, and `enableAutoResultLogging`, `enableScriptHistory`, and `maxScriptHistoryCount` are fully enforced.
 - **Complete 8-Language Localization & Modular UI**: All hardcoded UI strings localized across all 8 languages with BCP-47 tag support (`ko-KR`, `zh-Hans-CN`, `pt-BR`), and reactive streams exposed on `InAppWebViewInspectorInterface`.
 
-### 📋 Upgrading from v0.2.x → v0.4.0
+### 📋 Upgrading from v0.2.x–v0.4.x → v1.0.0
 
 #### Step 1: Update Dependency & SDK
 Ensure your project meets **Flutter `>=3.27.0` / Dart `>=3.6.0`**:
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.4.0
+  inappwebview_inspector: ^1.0.0
   flutter_inappwebview: ^6.1.5 # Use ^6.2.0-beta.3+ for AGP 9 / Built-in Kotlin
 ```
 
@@ -616,7 +622,7 @@ webViewController?.unregisterInspector();
 ```
 
 #### Step 3: Custom `InAppWebViewInspectorInterface` Implementers *(Only if applicable)*
-If you implement `InAppWebViewInspectorInterface` directly, implement the `config` getter and the 5 reactive stream getters (`consoleLogsStream`, `activeWebViewIdStream`, `isInspectorVisibleStream`, `isInspectorEnabledStream`, `webViewsStream`).
+If you implement `InAppWebViewInspectorInterface` directly, implement the `config` getter, reactive streams (`consoleLogsStream`, `networkLogsStream`, `activeWebViewIdStream`, `isInspectorVisibleStream`, `isInspectorEnabledStream`, `webViewsStream`), and opt-in network helpers (`networkLogs`, `addNetworkLog`, `clearNetworkLogs`, `isNetworkMonitoringEnabledFor`, `enableNetworkMonitoringForWebView`).
 
 ### 📦 Upgrading from v0.1.x (Legacy Manual Stack → Auto UI Injection)
 
@@ -694,7 +700,7 @@ Scaffold(
 If your app uses flutter_inappwebview from git source:
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.4.0
+  inappwebview_inspector: ^1.0.0
   flutter_inappwebview:
     git:
       url: https://github.com/pichillilorenzo/flutter_inappwebview.git
