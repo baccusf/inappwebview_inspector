@@ -1,17 +1,20 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import '../utils/inappwebview_inspector_constants.dart';
+import 'inappwebview_inspector_theme.dart';
 
-/// Compact draggable minimal inspector view with status indicator dots.
+/// Compact draggable pill-shaped minimal inspector view with status and error
+/// count indicators.
 class InAppWebViewInspectorMinimalView extends StatelessWidget {
   final Offset position;
   final Size size;
   final bool hasActiveWebViews;
   final bool hasConsoleErrors;
+  final int errorCount;
   final GestureDragStartCallback onPanStart;
   final GestureDragUpdateCallback onPanUpdate;
   final GestureDragEndCallback onPanEnd;
   final VoidCallback onRestore;
+  final InAppWebViewInspectorTheme theme;
 
   const InAppWebViewInspectorMinimalView({
     super.key,
@@ -19,10 +22,12 @@ class InAppWebViewInspectorMinimalView extends StatelessWidget {
     required this.size,
     required this.hasActiveWebViews,
     required this.hasConsoleErrors,
+    this.errorCount = 0,
     required this.onPanStart,
     required this.onPanUpdate,
     required this.onPanEnd,
     required this.onRestore,
+    this.theme = InAppWebViewInspectorTheme.dark,
   });
 
   @override
@@ -41,56 +46,74 @@ class InAppWebViewInspectorMinimalView extends StatelessWidget {
               onPanEnd: onPanEnd,
               child: GestureDetector(
                 onTap: onRestore,
-                child: Material(
-                  elevation: InAppWebViewInspectorConstants.defaultElevation,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    width: size.width,
-                    height: size.height,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(
-                        alpha: InAppWebViewInspectorConstants.backgroundAlpha,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: Colors.grey.shade600),
+                child: Container(
+                  width: size.width,
+                  height: size.height,
+                  decoration: BoxDecoration(
+                    color: theme.surface.withValues(alpha: theme.opacity),
+                    borderRadius: BorderRadius.circular(size.height / 2),
+                    border: Border.all(
+                      color: hasConsoleErrors ? theme.errorColor : theme.border,
+                      width: 1.2,
                     ),
-                    child: Center(
-                      child: Stack(
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.28),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.web,
-                            color: Colors.white,
-                            size: InAppWebViewInspectorConstants.webIconSize,
+                            color: theme.accent,
+                            size: 18,
                           ),
                           if (hasActiveWebViews)
                             Positioned(
-                              right: 0,
-                              top: 0,
+                              right: -2,
+                              top: -2,
                               child: Container(
                                 width: 6,
                                 height: 6,
-                                decoration: const BoxDecoration(
-                                  color: Colors.green,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ),
-                          if (hasConsoleErrors)
-                            Positioned(
-                              right: 0,
-                              bottom: 0,
-                              child: Container(
-                                width: 6,
-                                height: 6,
-                                decoration: const BoxDecoration(
-                                  color: Colors.red,
+                                decoration: BoxDecoration(
+                                  color: theme.logColor,
                                   shape: BoxShape.circle,
                                 ),
                               ),
                             ),
                         ],
                       ),
-                    ),
+                      if (hasConsoleErrors) ...[
+                        const SizedBox(width: 5),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.errorColor,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            errorCount > 99
+                                ? '99+'
+                                : '${errorCount > 0 ? errorCount : '!'}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),

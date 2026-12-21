@@ -70,7 +70,7 @@
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.4.0
+  inappwebview_inspector: ^1.0.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -293,6 +293,49 @@ if (!kReleaseMode) {
 }
 ```
 
+### 테마, DevTools 탭 및 임베드 패널 (`InAppWebViewInspectorPanel`)
+
+`InAppWebViewInspectorTheme.dark` / `light`(또는 `copyWith`)로 테마를 커스터마이징하고, 바텀시트·전용 디버그 화면·`flutter_inspector_kit`의 `customTab` 등에 `InAppWebViewInspectorPanel`을 바로 임베드할 수 있습니다.
+
+플로팅 오버레이(`InAppWebViewInspectorWidget`)와 임베드 패널(`InAppWebViewInspectorPanel`) 모두 4개의 DevTools 탭을 기본 제공합니다:
+- **Console(콘솔)**: 레벨 필터(`전체`, `LOG`, `WARN`, `ERR`, `DBG`), 키워드 검색, 북마크, 복사, 스크립트 히스토리, 접이식 JSON Tree 뷰어
+- **Network(네트워크, Opt-in)**: WebView 내부 `fetch` / `XMLHttpRequest` 캡처(`enableNetworkMonitoring: true` 또는 패널 내 **모니터링 시작** 버튼으로 선택 활성화), 메서드·에러·느린 요청(`SLOW`) 필터, 에러 요약 배너, JSON Tree 요청/응답 상세, 원클릭 **cURL 복사**
+- **Storage(스토리지)**: `localStorage`, `sessionStorage`, `Cookies` 조회·검색·복사·추가·수정·삭제·전체 삭제 (JSON 값은 인라인 트리 뷰어 지원)
+- **Info(정보)**: 뒤로/앞으로/새로고침, URL 직접 이동(`Go`) 및 페이지·환경 정보(`제목`, `URL`, `로드 상태`, `뷰포트/DPR`, `DOM 노드 수`, `로드 시간`, `User Agent`)
+
+```dart
+// 다크 / 라이트 / 커스텀 테마 및 Opt-in 네트워크 모니터링 설정
+InAppWebViewInspector.initializeDevelopment(
+  theme: InAppWebViewInspectorTheme.light, // 기본값: .dark
+  enableNetworkMonitoring: true, // Opt-in (기본값: false)
+  slowRequestThreshold: const Duration(seconds: 3),
+);
+
+// 바텀시트 또는 flutter_inspector_kit customTab에 직접 임베드
+const InAppWebViewInspectorPanel(
+  initialTab: InAppWebViewInspectorTab.console, // .network / .storage / .info 지정 가능
+);
+```
+
+### 진입 트리거 (WebView 래핑 없음)
+
+`InAppWebView`를 래핑하지 않고도 원하는 방식으로 인스펙터를 열 수 있습니다:
+
+```dart
+// 1. 숨은 멀티탭 제스처 (로고, 버전 텍스트 등 원하는 위젯에 부착)
+InAppWebViewInspectorGestureTrigger(
+  tapCount: 5,
+  window: const Duration(seconds: 2),
+  enabled: kDebugMode,
+  child: const Text('My App v1.0.0'),
+);
+
+// 2. 드래그 & 좌우 엣지 스냅 플로팅 버튼 (실시간 에러 뱃지 포함)
+InAppWebViewInspector.showFloatingButton();
+// 숨기기:
+InAppWebViewInspector.hideFloatingButton();
+```
+
 ### 고급 사용자 정의 구성
 
 ```dart
@@ -376,7 +419,13 @@ if (kDebugMode) {
 - **📋 실시간 로그**: 타임스탬프가 있는 색상 구분 콘솔 출력
 - **🔄 크기 조절 가능한 인터페이스**: 컴팩트 및 최대화 모드 간 전환
 
-## 🔄 마이그레이션 가이드: v0.4.0 업그레이드
+## 🔄 마이그레이션 가이드: v1.0.0 업그레이드
+
+### ✨ v1.0.0의 새로운 기능
+
+- **모던 DevTools UI & 테마 시스템**: `InAppWebViewInspectorTheme.dark` / `light` 프리셋(`copyWith` 커스터마이징 지원) 및 DevTools 스타일 전면 리뉴얼
+- **4탭 DevTools & 임베드 패널 (`InAppWebViewInspectorPanel`)**: 플로팅 오버레이는 물론 바텀시트·디버그 화면·`flutter_inspector_kit` `customTab`에 바로 임베드 가능하며 **Console**(필터/검색/북마크/복사/JSON Tree), **Network**(Opt-in `fetch`/`XHR` 캡처, `SLOW` 뱃지, cURL 복사), **Storage**(`localStorage`/`sessionStorage`/`Cookies` CRUD), **Info**(네비게이션 바 + 페이지/환경 정보) 탭 제공
+- **WebView 래핑 없는 진입 트리거**: `InAppWebViewInspectorGestureTrigger`(숨은 멀티탭) 및 `InAppWebViewInspector.showFloatingButton()` / `hideFloatingButton()`
 
 ### ✨ v0.4.0의 새로운 기능
 
@@ -391,13 +440,13 @@ if (kDebugMode) {
 - **Release 빌드 안전성 및 Config 완전 연동**: 미초기화 상태에서 모든 정적 메서드가 안전하게 no-op 처리되며 `enableAutoResultLogging`, `enableScriptHistory`, `maxScriptHistoryCount`가 정상 동작합니다.
 - **8개 국어 로컬라이제이션 완성 및 모듈형 UI**: 하드코딩 문자열을 모두 제거하고 BCP-47 태그(`ko-KR`, `zh-Hans-CN`, `pt-BR`)를 지원하며, `InAppWebViewInspectorInterface`에 반응형 Stream을 노출했습니다.
 
-### 📋 v0.2.x → v0.4.0 업그레이드 단계
+### 📋 v0.2.x~v0.4.x → v1.0.0 업그레이드 단계
 
 #### 1단계: 의존성 및 SDK 버전 확인
 프로젝트가 **Flutter `>=3.27.0` / Dart `>=3.6.0`** 환경인지 확인하세요:
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.4.0
+  inappwebview_inspector: ^1.0.0
   flutter_inappwebview: ^6.1.5 # AGP 9 / Built-in Kotlin 환경에서는 ^6.2.0-beta.3+ 권장
 ```
 
@@ -419,7 +468,7 @@ webViewController?.unregisterInspector();
 ```
 
 #### 3단계: 커스텀 `InAppWebViewInspectorInterface` 구현체 *(해당 시)*
-인터페이스를 직접 구현한 경우 `config` getter와 반응형 Stream 5종(`consoleLogsStream`, `activeWebViewIdStream`, `isInspectorVisibleStream`, `isInspectorEnabledStream`, `webViewsStream`)을 구현해야 합니다.
+인터페이스를 직접 구현한 경우 `config` getter, 반응형 Stream(`consoleLogsStream`, `networkLogsStream`, `activeWebViewIdStream`, `isInspectorVisibleStream`, `isInspectorEnabledStream`, `webViewsStream`) 및 네트워크 메서드(`networkLogs`, `addNetworkLog`, `clearNetworkLogs`, `isNetworkMonitoringEnabledFor`, `enableNetworkMonitoringForWebView`)를 구현해야 합니다.
 
 ### 📦 v0.1.x에서 업그레이드 (수동 Stack → 자동 UI 주입)
 
@@ -497,7 +546,7 @@ Scaffold(
 앱에서 flutter_inappwebview를 git 소스로 사용하는 경우:
 ```yaml
 dependencies:
-  inappwebview_inspector: ^0.4.0
+  inappwebview_inspector: ^1.0.0
   flutter_inappwebview:
     git:
       url: https://github.com/pichillilorenzo/flutter_inappwebview.git

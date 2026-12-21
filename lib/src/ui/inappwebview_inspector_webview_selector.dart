@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/inappwebview_inspector_interface.dart';
 import '../utils/inappwebview_inspector_constants.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
+import 'inappwebview_inspector_theme.dart';
 
 /// Formats a WebView identifier and URL into a compact display label.
 String formatInAppWebViewDisplayText(
@@ -33,7 +34,7 @@ String formatInAppWebViewDisplayText(
   }
 }
 
-/// Active WebView selector bar inside the inspector.
+/// Compact single-row active WebView selector bar.
 class InAppWebViewInspectorWebViewSelector extends StatelessWidget {
   final String activeWebViewId;
   final Map<String, InAppWebViewInspectorInstance> webViews;
@@ -41,6 +42,7 @@ class InAppWebViewInspectorWebViewSelector extends StatelessWidget {
   final bool isDragging;
   final VoidCallback onToggleDropdown;
   final InAppWebViewInspectorLocalizations localizations;
+  final InAppWebViewInspectorTheme theme;
 
   const InAppWebViewInspectorWebViewSelector({
     super.key,
@@ -50,6 +52,7 @@ class InAppWebViewInspectorWebViewSelector extends StatelessWidget {
     required this.isDragging,
     required this.onToggleDropdown,
     required this.localizations,
+    this.theme = InAppWebViewInspectorTheme.dark,
   });
 
   String _getDisplayText() {
@@ -66,64 +69,66 @@ class InAppWebViewInspectorWebViewSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(
-        InAppWebViewInspectorConstants.defaultPadding,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            localizations.activeWebView,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: InAppWebViewInspectorConstants.defaultFontSize,
+    final hasActive =
+        activeWebViewId.isNotEmpty && webViews.containsKey(activeWebViewId);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+      child: GestureDetector(
+        onTap: isDragging ? null : onToggleDropdown,
+        child: Container(
+          height: 32,
+          decoration: BoxDecoration(
+            color: theme.surfaceSubtle,
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(
+              color: isDropdownOpen ? theme.accent : theme.border,
+              width: 1,
             ),
           ),
-          const SizedBox(height: InAppWebViewInspectorConstants.smallPadding),
-          GestureDetector(
-            onTap: isDragging ? null : onToggleDropdown,
-            child: Container(
-              height: InAppWebViewInspectorConstants.defaultInputFieldHeight,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade700,
-                borderRadius: BorderRadius.circular(
-                  InAppWebViewInspectorConstants.smallBorderRadius,
-                ),
-                border: Border.all(
-                  color: isDropdownOpen ? Colors.blue : Colors.transparent,
-                  width: InAppWebViewInspectorConstants.defaultBorderWidth,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: hasActive ? theme.logColor : theme.textMuted,
+                  shape: BoxShape.circle,
                 ),
               ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: InAppWebViewInspectorConstants.defaultPadding,
+              const SizedBox(width: 6),
+              Text(
+                localizations.activeWebView,
+                style: TextStyle(
+                  color: theme.textMuted,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _getDisplayText(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize:
-                            InAppWebViewInspectorConstants.defaultFontSize,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.fade,
-                    ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  _getDisplayText(),
+                  style: TextStyle(
+                    color: hasActive ? theme.textPrimary : theme.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
                   ),
-                  Icon(
-                    isDropdownOpen
-                        ? Icons.arrow_drop_up
-                        : Icons.arrow_drop_down,
-                    color: Colors.white,
-                    size: InAppWebViewInspectorConstants.defaultIconSize,
-                  ),
-                ],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
+              Icon(
+                isDropdownOpen
+                    ? Icons.keyboard_arrow_up
+                    : Icons.keyboard_arrow_down,
+                color: theme.textSecondary,
+                size: 16,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -135,6 +140,7 @@ class InAppWebViewInspectorWebViewDropdown extends StatelessWidget {
   final Map<String, InAppWebViewInspectorInstance> webViews;
   final ValueChanged<String> onSelectWebView;
   final InAppWebViewInspectorLocalizations localizations;
+  final InAppWebViewInspectorTheme theme;
 
   const InAppWebViewInspectorWebViewDropdown({
     super.key,
@@ -142,20 +148,19 @@ class InAppWebViewInspectorWebViewDropdown extends StatelessWidget {
     required this.webViews,
     required this.onSelectWebView,
     required this.localizations,
+    this.theme = InAppWebViewInspectorTheme.dark,
   });
 
   @override
   Widget build(BuildContext context) {
     if (webViews.isEmpty) {
       return Container(
-        padding: const EdgeInsets.all(
-          InAppWebViewInspectorConstants.largePadding,
-        ),
+        padding: const EdgeInsets.all(12),
         child: Text(
           localizations.noWebViewAvailable,
-          style: const TextStyle(
-            color: Colors.grey,
-            fontSize: InAppWebViewInspectorConstants.defaultFontSize,
+          style: TextStyle(
+            color: theme.textMuted,
+            fontSize: 11.5,
           ),
         ),
       );
@@ -165,42 +170,39 @@ class InAppWebViewInspectorWebViewDropdown extends StatelessWidget {
       constraints: const BoxConstraints(
         maxHeight: InAppWebViewInspectorConstants.dropdownMaxHeight,
       ),
+      decoration: BoxDecoration(
+        color: theme.surfaceElevated,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.border, width: 1),
+      ),
       child: ListView(
         shrinkWrap: true,
-        padding: EdgeInsets.zero,
+        padding: const EdgeInsets.all(4),
         children: webViews.entries.map((entry) {
           final isSelected = entry.key == activeWebViewId;
           return InkWell(
+            borderRadius: BorderRadius.circular(6),
             onTap: () => onSelectWebView(entry.key),
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: InAppWebViewInspectorConstants.largePadding,
-                vertical: InAppWebViewInspectorConstants.defaultPadding,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: isSelected
-                    ? Colors.blue.withValues(
-                        alpha: InAppWebViewInspectorConstants.selectedItemAlpha,
-                      )
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(
-                  InAppWebViewInspectorConstants.smallBorderRadius,
-                ),
+                color: isSelected ? theme.accentSoft : Colors.transparent,
+                borderRadius: BorderRadius.circular(6),
               ),
               child: Row(
                 children: [
                   Container(
-                    width: InAppWebViewInspectorConstants.statusDotSize,
-                    height: InAppWebViewInspectorConstants.statusDotSize,
+                    width: 7,
+                    height: 7,
                     decoration: BoxDecoration(
-                      color: entry.value.isVisible ? Colors.green : Colors.grey,
+                      color: entry.value.isVisible
+                          ? theme.logColor
+                          : theme.textMuted,
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(
-                    width: InAppWebViewInspectorConstants.defaultPadding,
-                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       formatInAppWebViewDisplayText(
@@ -208,20 +210,21 @@ class InAppWebViewInspectorWebViewDropdown extends StatelessWidget {
                         entry.value.url,
                         localizations,
                       ),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize:
-                            InAppWebViewInspectorConstants.defaultFontSize,
+                      style: TextStyle(
+                        color: isSelected ? theme.accent : theme.textPrimary,
+                        fontSize: 11.5,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w400,
                       ),
                       maxLines: 2,
-                      overflow: TextOverflow.fade,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (isSelected)
-                    const Icon(
+                    Icon(
                       Icons.check,
-                      color: Colors.blue,
-                      size: InAppWebViewInspectorConstants.defaultIconSize,
+                      color: theme.accent,
+                      size: 15,
                     ),
                 ],
               ),

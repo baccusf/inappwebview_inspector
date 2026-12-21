@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/inappwebview_inspector_script_history.dart';
 import '../utils/inappwebview_inspector_constants.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
+import 'inappwebview_inspector_theme.dart';
 
 /// Popup displaying frequency-sorted JavaScript script history.
 class InAppWebViewInspectorHistoryPopup extends StatelessWidget {
@@ -10,6 +11,7 @@ class InAppWebViewInspectorHistoryPopup extends StatelessWidget {
   final ValueChanged<InAppWebViewInspectorScriptHistory> onSelectItem;
   final VoidCallback onClose;
   final InAppWebViewInspectorLocalizations localizations;
+  final InAppWebViewInspectorTheme theme;
 
   const InAppWebViewInspectorHistoryPopup({
     super.key,
@@ -17,54 +19,61 @@ class InAppWebViewInspectorHistoryPopup extends StatelessWidget {
     required this.onSelectItem,
     required this.onClose,
     required this.localizations,
+    this.theme = InAppWebViewInspectorTheme.dark,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _buildHeader(),
-        _buildBody(),
-      ],
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.surfaceElevated,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.border, width: 1),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildHeader(),
+          _buildBody(),
+        ],
+      ),
     );
   }
 
   Widget _buildHeader() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(
-        InAppWebViewInspectorConstants.defaultPadding,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.grey[InAppWebViewInspectorConstants.greyColorIndex700],
+        color: theme.surfaceSubtle,
         borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(
-            InAppWebViewInspectorConstants.defaultBorderRadius,
-          ),
-          topRight: Radius.circular(
-            InAppWebViewInspectorConstants.defaultBorderRadius,
-          ),
+          topLeft: Radius.circular(7),
+          topRight: Radius.circular(7),
+        ),
+        border: Border(
+          bottom: BorderSide(color: theme.border, width: 1),
         ),
       ),
       child: Row(
         children: [
+          Icon(Icons.history, size: 14, color: theme.accent),
+          const SizedBox(width: 6),
           Expanded(
             child: Text(
               localizations.history,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: InAppWebViewInspectorConstants.defaultFontSize,
-                fontWeight: FontWeight.bold,
+              style: TextStyle(
+                color: theme.textPrimary,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
           GestureDetector(
             onTap: onClose,
-            child: const Icon(
+            child: Icon(
               Icons.close,
-              color: Colors.white,
-              size: InAppWebViewInspectorConstants.defaultIconSize,
+              color: theme.textSecondary,
+              size: 15,
             ),
           ),
         ],
@@ -74,48 +83,39 @@ class InAppWebViewInspectorHistoryPopup extends StatelessWidget {
 
   Widget _buildBody() {
     if (history.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: InAppWebViewInspectorConstants.defaultPadding,
-          vertical: InAppWebViewInspectorConstants.defaultPadding,
-        ),
+      return Padding(
+        padding: const EdgeInsets.all(12),
         child: Text(
           localizations.noHistory,
-          style: const TextStyle(
-            color: Colors.grey,
-            fontSize: InAppWebViewInspectorConstants.defaultFontSize,
+          style: TextStyle(
+            color: theme.textMuted,
+            fontSize: 11.5,
           ),
         ),
       );
     }
 
     return Flexible(
-      child: ListView.builder(
+      child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         shrinkWrap: true,
         padding: EdgeInsets.zero,
         itemCount: history.length,
+        separatorBuilder: (_, __) => Divider(
+          height: 1,
+          thickness: 0.5,
+          color: theme.border,
+        ),
         itemBuilder: (context, index) => _buildHistoryItem(history[index]),
       ),
     );
   }
 
   Widget _buildHistoryItem(InAppWebViewInspectorScriptHistory item) {
-    return GestureDetector(
+    return InkWell(
       onTap: () => onSelectItem(item),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: InAppWebViewInspectorConstants.defaultPadding,
-          vertical: InAppWebViewInspectorConstants.smallPadding,
-        ),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: Colors.grey[700] ?? Colors.grey,
-              width: InAppWebViewInspectorConstants.thinBorderWidth,
-            ),
-          ),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Row(
           children: [
             Expanded(
@@ -124,32 +124,39 @@ class InAppWebViewInspectorHistoryPopup extends StatelessWidget {
                   item.script,
                   InAppWebViewInspectorConstants.scriptMaxDisplayLength,
                 ),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: InAppWebViewInspectorConstants.smallFontSize11,
+                style: TextStyle(
+                  color: theme.textPrimary,
+                  fontSize: 11,
+                  fontFamily: 'monospace',
                 ),
               ),
             ),
-            const SizedBox(
-              width: InAppWebViewInspectorConstants.defaultPadding,
-            ),
+            const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  localizations.formatUsageCount(item.usageCount),
-                  style: TextStyle(
-                    color: Colors
-                        .grey[InAppWebViewInspectorConstants.greyColorIndex400],
-                    fontSize: InAppWebViewInspectorConstants.smallFontSize,
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: theme.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    localizations.formatUsageCount(item.usageCount),
+                    style: TextStyle(
+                      color: theme.textSecondary,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
                   localizations.formatTimeAgo(item.timestamp),
                   style: TextStyle(
-                    color: Colors
-                        .grey[InAppWebViewInspectorConstants.greyColorIndex500],
-                    fontSize: InAppWebViewInspectorConstants.verySmallFontSize,
+                    color: theme.textMuted,
+                    fontSize: 8.5,
                   ),
                 ),
               ],

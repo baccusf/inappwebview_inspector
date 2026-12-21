@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-21
+
+### ✨ Major Features — Modern Flutter WebView DevTools Suite
+
+- **DevTools Theme System & Redesigned Chrome (#36)**:
+  - Added `InAppWebViewInspectorTheme` with built-in `.dark` (default slate DevTools palette) and `.light` presets plus `.copyWith(...)` customization.
+  - Redesigned the inspector header, compact single-row WebView selector, `>` JavaScript prompt input, history popup, and minimal pill with live error count badge.
+- **Rich Console UX & Collapsible JSON Tree Viewer (#37)**:
+  - Added level filter chips (`All`, `LOG`, `WARN`, `ERR`, `DBG`, `★ Saved`), real-time keyword search bar, per-log bookmarking, and one-tap/long-press clipboard copy with feedback pill.
+  - Added `InAppWebViewInspectorJsonTreeView` with syntax coloring, expand/collapse nodes, `Tree` / `Raw` toggle, and `path: value` copy on tap.
+- **Embeddable `InAppWebViewInspectorPanel` (#38)**:
+  - Extracted the full multi-tab DevTools UI into `InAppWebViewInspectorPanel` so it can be embedded directly inside bottom sheets, dedicated debug pages, or third-party toolkits such as `flutter_inspector_kit`'s `customTab`.
+  - Refactored `InAppWebViewInspectorWidget` into a lightweight draggable/resizable overlay shell wrapping `InAppWebViewInspectorPanel`.
+- **Storage & Cookies DevTools Tab (#40)**:
+  - Added `InAppWebViewInspectorStorageTab` and `InAppWebViewInspectorStorageService` to inspect, search, copy, add, edit, delete, and clear `localStorage`, `sessionStorage`, and `document.cookie` entries via safe JSON-encoded JavaScript evaluation, with automatic inline `InAppWebViewInspectorJsonTreeView` preview for JSON values.
+- **Navigation & Page Info DevTools Tab (#41)**:
+  - Added a 4-tab DevTools bar (`Console`, `Network`, `Storage`, `Info`) with live error badges inside `InAppWebViewInspectorPanel`.
+  - Added `InAppWebViewInspectorInfoTab` and `InAppWebViewInspectorPageInfoService` with Back/Forward/Reload navigation, editable URL bar (`Go` with automatic `https://` normalization), and live page/environment cards (`Title`, `URL`, `Ready State`, `Viewport/DPR`, `DOM Nodes`, `Load Time`, `User Agent`).
+- **Zero-Wrapper Entry Triggers (#43)**:
+  - Added `InAppWebViewInspectorGestureTrigger` (hidden multi-tap trigger, default 5 taps within 2s) attachable to any small widget without wrapping `InAppWebView`.
+  - Added `InAppWebViewInspectorFloatingButton` and `InAppWebViewInspector.showFloatingButton()` / `hideFloatingButton()` for a draggable, edge-snapping overlay button with combined console + network error badge.
+- **Opt-in WebView Network Monitor (#44)**:
+  - Added `InAppWebViewInspectorNetworkLog` (including POSIX `toCurlCommand()`), `InAppWebViewInspectorNetworkService` (idempotent `window.__inappwebviewInspectorNetHooked` `fetch`/`XHR` interceptor), and `InAppWebViewInspectorNetworkTab`.
+  - Strictly **opt-in** (`enableNetworkMonitoring: false` by default) via config or the in-panel **Start Monitoring** button, with method/error/slow/search filters, `SLOW` badge, error summary banner, JSON Tree payload inspection, and one-click **Copy cURL**.
+- **Complete 8-Language Localization, Example App & 63+ Tests**:
+  - Updated all 8 language presets (`en`, `ko`, `ja`, `es`, `fr`, `de`, `zh`, `pt`), `example/lib/main.dart`, and 3-language documentation (`README.md`, `README_ko.md`, `README_ja.md`).
+
+### ⚠️ Breaking / Migration Notes
+
+- **Custom `InAppWebViewInspectorInterface` Implementers**: Added `networkLogs`, `networkLogsStream`, `addNetworkLog`, `clearNetworkLogs`, `isNetworkMonitoringEnabledFor`, and `enableNetworkMonitoringForWebView` to `InAppWebViewInspectorInterface`. Standard users of `InAppWebViewInspector` require no breaking changes.
+
+---
+
 ## [0.4.0] - 2026-12-20
 
 ### ✨ New Features

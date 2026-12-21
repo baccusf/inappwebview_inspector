@@ -9,9 +9,12 @@ import 'package:inappwebview_inspector/inappwebview_inspector.dart';
 class _CustomInspector implements InAppWebViewInspectorInterface {
   final InAppWebViewInspectorConfig _config;
   final List<InAppWebViewInspectorConsoleMessage> _logs = [];
+  final List<InAppWebViewInspectorNetworkLog> _networkLogs = [];
   final Map<String, InAppWebViewInspectorInstance> _webViews = {};
   final StreamController<List<InAppWebViewInspectorConsoleMessage>> _logsCtrl =
       StreamController.broadcast();
+  final StreamController<List<InAppWebViewInspectorNetworkLog>>
+      _networkLogsCtrl = StreamController.broadcast();
   final StreamController<String> _activeCtrl = StreamController.broadcast();
   final StreamController<bool> _visibleCtrl = StreamController.broadcast();
   final StreamController<bool> _enabledCtrl = StreamController.broadcast();
@@ -32,6 +35,10 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
       _logsCtrl.stream;
 
   @override
+  Stream<List<InAppWebViewInspectorNetworkLog>> get networkLogsStream =>
+      _networkLogsCtrl.stream;
+
+  @override
   Stream<String> get activeWebViewIdStream => _activeCtrl.stream;
 
   @override
@@ -47,6 +54,10 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
   @override
   List<InAppWebViewInspectorConsoleMessage> get consoleLogs =>
       List.unmodifiable(_logs);
+
+  @override
+  List<InAppWebViewInspectorNetworkLog> get networkLogs =>
+      List.unmodifiable(_networkLogs);
 
   @override
   String get activeWebViewId => _activeId;
@@ -84,6 +95,25 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
     _logs.clear();
     _logsCtrl.add(const []);
   }
+
+  @override
+  void addNetworkLog(InAppWebViewInspectorNetworkLog log) {
+    _networkLogs.insert(0, log);
+    _networkLogsCtrl.add(List.unmodifiable(_networkLogs));
+  }
+
+  @override
+  void clearNetworkLogs() {
+    _networkLogs.clear();
+    _networkLogsCtrl.add(const []);
+  }
+
+  @override
+  bool isNetworkMonitoringEnabledFor(String webViewId) => false;
+
+  @override
+  Future<bool> enableNetworkMonitoringForWebView(String webViewId) async =>
+      false;
 
   @override
   void registerWebView(

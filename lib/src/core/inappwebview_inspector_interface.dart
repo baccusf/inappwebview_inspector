@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'inappwebview_inspector_network_log.dart';
+import '../ui/inappwebview_inspector_theme.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 
 /// Abstract interface for WebView inspection
@@ -38,8 +40,23 @@ abstract class InAppWebViewInspectorInterface {
   /// Clear all console logs
   void clearConsoleLogs();
 
+  /// Add captured network request log
+  void addNetworkLog(InAppWebViewInspectorNetworkLog log);
+
+  /// Clear all captured network logs
+  void clearNetworkLogs();
+
+  /// Returns `true` if opt-in network monitoring is enabled for [webViewId].
+  bool isNetworkMonitoringEnabledFor(String webViewId);
+
+  /// Installs the opt-in `fetch`/`XHR` network hook on [webViewId].
+  Future<bool> enableNetworkMonitoringForWebView(String webViewId);
+
   /// Get current console logs
   List<InAppWebViewInspectorConsoleMessage> get consoleLogs;
+
+  /// Get current captured network logs
+  List<InAppWebViewInspectorNetworkLog> get networkLogs;
 
   /// Get active WebView ID
   String get activeWebViewId;
@@ -76,6 +93,9 @@ abstract class InAppWebViewInspectorInterface {
 
   /// Reactive stream of console logs
   Stream<List<InAppWebViewInspectorConsoleMessage>> get consoleLogsStream;
+
+  /// Reactive stream of captured network logs
+  Stream<List<InAppWebViewInspectorNetworkLog>> get networkLogsStream;
 
   /// Reactive stream of active WebView ID
   Stream<String> get activeWebViewIdStream;
@@ -125,8 +145,25 @@ class InAppWebViewInspectorConfig {
   /// Custom error callback
   final Function(String error, String webViewId)? onError;
 
+  /// Enable opt-in WebView network monitoring (`fetch` / `XMLHttpRequest`).
+  ///
+  /// Defaults to `false` so pages are never mutated unless explicitly opted in.
+  final bool enableNetworkMonitoring;
+
+  /// Maximum number of network logs to retain in memory.
+  final int maxNetworkLogCount;
+
+  /// Threshold above which a network request is highlighted with a `SLOW` badge.
+  final Duration slowRequestThreshold;
+
+  /// Custom callback invoked whenever a network request is captured.
+  final Function(InAppWebViewInspectorNetworkLog log)? onNetworkLog;
+
   /// Localization settings for UI text
   final InAppWebViewInspectorLocalizations localizations;
+
+  /// Visual theme for the inspector UI
+  final InAppWebViewInspectorTheme theme;
 
   const InAppWebViewInspectorConfig({
     this.maxConsoleLogCount = 1000,
@@ -139,7 +176,12 @@ class InAppWebViewInspectorConfig {
     this.onScriptExecuted,
     this.onConsoleLog,
     this.onError,
+    this.enableNetworkMonitoring = false,
+    this.maxNetworkLogCount = 200,
+    this.slowRequestThreshold = const Duration(seconds: 3),
+    this.onNetworkLog,
     this.localizations = InAppWebViewInspectorLocalizations.english,
+    this.theme = InAppWebViewInspectorTheme.dark,
   });
 
   static const InAppWebViewInspectorConfig defaultConfig =

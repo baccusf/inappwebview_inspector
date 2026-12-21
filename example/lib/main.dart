@@ -46,6 +46,8 @@ class WebViewExample extends StatefulWidget {
 class _WebViewExampleState extends State<WebViewExample> {
   InAppWebViewController? _webViewController;
   String _currentUrl = 'https://flutter.dev';
+  bool _useLightTheme = false;
+  bool _isFloatingButtonShown = false;
 
   // WebView identifier used throughout the class
   final String _webViewId = 'primary_webview';
@@ -62,22 +64,44 @@ class _WebViewExampleState extends State<WebViewExample> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('WebView Inspector Demo'),
-            Text(
-              'Simple Auto UI Injection Demo',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
-            ),
-          ],
+        title: const InAppWebViewInspectorGestureTrigger(
+          tapCount: 5,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('WebView Inspector Demo'),
+              Text(
+                'Tap 5x here or use toolbar buttons',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
+              ),
+            ],
+          ),
         ),
         actions: [
           IconButton(
+            icon: Icon(
+              _isFloatingButtonShown
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+            ),
+            onPressed: _toggleFloatingButton,
+            tooltip: 'Toggle Draggable Floating Trigger Button',
+          ),
+          IconButton(
+            icon: Icon(_useLightTheme ? Icons.dark_mode : Icons.light_mode),
+            onPressed: _toggleInspectorTheme,
+            tooltip: 'Switch Inspector Theme (Dark / Light)',
+          ),
+          IconButton(
+            icon: const Icon(Icons.view_agenda_outlined),
+            onPressed: _openEmbeddedPanelSheet,
+            tooltip: 'Open Embedded Inspector Panel (BottomSheet)',
+          ),
+          IconButton(
             icon: const Icon(Icons.bug_report),
             onPressed: InAppWebViewInspector.toggle,
-            tooltip: 'Toggle Inspector\n(Zero Setup - UI Auto-Injected!)',
+            tooltip: 'Toggle Floating Inspector Overlay',
           ),
           IconButton(
             icon: const Icon(Icons.info_outline),
@@ -178,6 +202,13 @@ class _WebViewExampleState extends State<WebViewExample> {
           ),
           const SizedBox(height: 10),
           FloatingActionButton.small(
+            onPressed: _seedSampleStorage,
+            tooltip: 'Seed Sample Storage & Cookies',
+            heroTag: 'storage',
+            child: const Icon(Icons.storage),
+          ),
+          const SizedBox(height: 10),
+          FloatingActionButton.small(
             onPressed: _addTestLogs,
             tooltip: 'Add Test Console Logs',
             heroTag: 'logs',
@@ -261,8 +292,99 @@ class _WebViewExampleState extends State<WebViewExample> {
     InAppWebViewInspector.instance.executeScript(testScripts[randomIndex]);
   }
 
+  void _toggleFloatingButton() {
+    setState(() {
+      _isFloatingButtonShown = !_isFloatingButtonShown;
+    });
+    if (_isFloatingButtonShown) {
+      InAppWebViewInspector.showFloatingButton(
+        theme: _useLightTheme
+            ? InAppWebViewInspectorTheme.light
+            : InAppWebViewInspectorTheme.dark,
+      );
+    } else {
+      InAppWebViewInspector.hideFloatingButton();
+    }
+  }
+
+  void _toggleInspectorTheme() {
+    setState(() {
+      _useLightTheme = !_useLightTheme;
+    });
+    final wasVisible = InAppWebViewInspector.isVisible;
+    final existingLogs = InAppWebViewInspector.isInitialized
+        ? InAppWebViewInspector.instance.consoleLogs
+        : const <InAppWebViewInspectorConsoleMessage>[];
+
+    InAppWebViewInspector.initializeDevelopment(
+      enableScriptHistory: true,
+      maxScriptHistoryCount: 25,
+      localizations: InAppWebViewInspectorLocalizations.english,
+      theme: _useLightTheme
+          ? InAppWebViewInspectorTheme.light
+          : InAppWebViewInspectorTheme.dark,
+    );
+    if (_webViewController != null) {
+      _webViewController!.registerInspector(
+        id: _webViewId,
+        url: _currentUrl,
+      );
+    }
+    for (final log in existingLogs.reversed) {
+      InAppWebViewInspector.instance.addCustomConsoleLog(log);
+    }
+    if (wasVisible) {
+      InAppWebViewInspector.show();
+    }
+  }
+
+  void _openEmbeddedPanelSheet() {
+    final theme = _useLightTheme
+        ? InAppWebViewInspectorTheme.light
+        : InAppWebViewInspectorTheme.dark;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: theme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) => SizedBox(
+        height: MediaQuery.of(context).size.height * 0.65,
+        child: Column(
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Expanded(
+              child: InAppWebViewInspectorPanel(theme: theme),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _seedSampleStorage() {
+    InAppWebViewInspector.instance.executeScript('''
+      localStorage.setItem("demo_theme", "dark");
+      localStorage.setItem("demo_user", JSON.stringify({ id: 7, name: "Ada", roles: ["admin", "qa"] }));
+      sessionStorage.setItem("session_step", "checkout");
+      document.cookie = "inspector_demo=enabled; path=/";
+      "Seeded sample localStorage, sessionStorage, and cookie entries";
+    ''');
+  }
+
   void _addTestLogs() {
-    // Add some test console messages
+    // Add sample logs including structured JSON to showcase JSON Tree Viewer
     final testMessages = [
       InAppWebViewInspectorConsoleMessage(
         webViewId: _webViewId,
@@ -271,6 +393,15 @@ class _WebViewExampleState extends State<WebViewExample> {
         source: 'Flutter',
         line: 1,
         timestamp: DateTime.now(),
+      ),
+      InAppWebViewInspectorConsoleMessage(
+        webViewId: _webViewId,
+        level: ConsoleMessageLevel.LOG,
+        message:
+            '>> {"user":{"id":42,"name":"Ada","roles":["admin","dev"]},"active":true,"latencyMs":128}',
+        source: null,
+        line: null,
+        timestamp: DateTime.now().subtract(const Duration(milliseconds: 500)),
       ),
       InAppWebViewInspectorConsoleMessage(
         webViewId: _webViewId,
@@ -293,6 +424,39 @@ class _WebViewExampleState extends State<WebViewExample> {
     for (final message in testMessages) {
       InAppWebViewInspector.instance.addCustomConsoleLog(message);
     }
+
+    // Add sample network logs to showcase Network tab (filters, SLOW badge, JSON Tree, cURL)
+    final now = DateTime.now();
+    InAppWebViewInspector.instance.addNetworkLog(
+      InAppWebViewInspectorNetworkLog(
+        id: 'demo_net_1_${now.microsecondsSinceEpoch}',
+        webViewId: _webViewId,
+        method: 'GET',
+        url: 'https://api.example.com/v1/profile?expand=roles',
+        statusCode: 200,
+        statusText: 'OK',
+        durationMs: 142,
+        requestHeaders: const {'Accept': 'application/json'},
+        responseHeaders: const {'content-type': 'application/json'},
+        responseBody: '{"user":{"id":42,"name":"Ada"},"plan":"pro"}',
+        timestamp: now,
+      ),
+    );
+    InAppWebViewInspector.instance.addNetworkLog(
+      InAppWebViewInspectorNetworkLog(
+        id: 'demo_net_2_${now.microsecondsSinceEpoch}',
+        webViewId: _webViewId,
+        method: 'POST',
+        url: 'https://api.example.com/v1/checkout',
+        statusCode: 500,
+        statusText: 'Internal Server Error',
+        durationMs: 3420,
+        requestHeaders: const {'Content-Type': 'application/json'},
+        requestBody: '{"cartId":"c-99","amount":4900}',
+        responseBody: '{"error":"Payment gateway timeout"}',
+        timestamp: now.subtract(const Duration(seconds: 1)),
+      ),
+    );
   }
 
   void _showInfoDialog() {
@@ -323,10 +487,14 @@ class _WebViewExampleState extends State<WebViewExample> {
               ),
               SizedBox(height: 8),
               Text('1. Initialize inspector in main()'),
-              Text('2. Tap the bug icon - UI auto-appears!'),
-              Text('3. No manual Widget placement needed'),
-              Text('4. Inspector automatically injects overlay UI'),
-              Text('5. Try the pre-loaded scripts in history'),
+              Text(
+                  '2. Open via bug icon, 5-tap title gesture, floating button, or BottomSheet'),
+              Text(
+                  '3. Switch between Console, Network, Storage, and Info DevTools tabs'),
+              Text(
+                  '4. Opt-in to live fetch/XHR capture in Network tab & copy as cURL'),
+              Text(
+                  '5. Use the FABs to seed logs, storage/cookies, and test scripts'),
               SizedBox(height: 16),
               Text(
                 '⚙️ Implementation Details:',
