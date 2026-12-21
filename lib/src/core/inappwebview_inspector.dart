@@ -5,6 +5,7 @@ import 'inappwebview_inspector_factory.dart';
 import 'inappwebview_inspector_network_log.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 import '../ui/inappwebview_inspector_overlay_manager.dart';
+import '../ui/inappwebview_inspector_pointer_barrier.dart';
 import '../ui/inappwebview_inspector_theme.dart';
 
 /// Main WebView Inspector class - Convenience class for quick setup
@@ -48,6 +49,7 @@ class InAppWebViewInspector {
     InAppWebViewInspectorLocalizations localizations =
         InAppWebViewInspectorLocalizations.english,
     InAppWebViewInspectorTheme theme = InAppWebViewInspectorTheme.dark,
+    InAppWebViewInspectorOverlayWrapper? overlayWrapper,
     Function(String script, String webViewId)? onScriptExecuted,
     Function(InAppWebViewInspectorConsoleMessage log)? onConsoleLog,
     Function(InAppWebViewInspectorNetworkLog log)? onNetworkLog,
@@ -66,6 +68,7 @@ class InAppWebViewInspector {
       slowRequestThreshold: slowRequestThreshold,
       localizations: localizations,
       theme: theme,
+      overlayWrapper: overlayWrapper,
       onScriptExecuted: onScriptExecuted,
       onConsoleLog: onConsoleLog,
       onNetworkLog: onNetworkLog,
@@ -103,6 +106,7 @@ class InAppWebViewInspector {
     InAppWebViewInspectorLocalizations localizations =
         InAppWebViewInspectorLocalizations.english,
     InAppWebViewInspectorTheme theme = InAppWebViewInspectorTheme.dark,
+    InAppWebViewInspectorOverlayWrapper? overlayWrapper,
     Function(String script, String webViewId)? onScriptExecuted,
     Function(InAppWebViewInspectorConsoleMessage log)? onConsoleLog,
     Function(InAppWebViewInspectorNetworkLog log)? onNetworkLog,
@@ -119,6 +123,7 @@ class InAppWebViewInspector {
       slowRequestThreshold: slowRequestThreshold,
       localizations: localizations,
       theme: theme,
+      overlayWrapper: overlayWrapper,
       onScriptExecuted: onScriptExecuted,
       onConsoleLog: onConsoleLog,
       onNetworkLog: onNetworkLog,
@@ -134,6 +139,7 @@ class InAppWebViewInspector {
     InAppWebViewInspectorLocalizations localizations =
         InAppWebViewInspectorLocalizations.english,
     InAppWebViewInspectorTheme theme = InAppWebViewInspectorTheme.dark,
+    InAppWebViewInspectorOverlayWrapper? overlayWrapper,
   }) {
     initialize(
       debugMode: false,
@@ -142,6 +148,7 @@ class InAppWebViewInspector {
       enableScriptHistory: enableScriptHistory,
       localizations: localizations,
       theme: theme,
+      overlayWrapper: overlayWrapper,
     );
   }
 
@@ -347,6 +354,7 @@ class InAppWebViewInspector {
     InAppWebViewInspectorTheme? theme,
     VoidCallback? onPressed,
     Alignment initialAlignment = Alignment.bottomRight,
+    InAppWebViewInspectorOverlayWrapper? overlayWrapper,
   }) {
     if (!isInitialized) {
       return;
@@ -356,6 +364,7 @@ class InAppWebViewInspector {
       theme: theme ?? instance.config.theme,
       onPressed: onPressed,
       initialAlignment: initialAlignment,
+      overlayWrapper: overlayWrapper ?? instance.config.overlayWrapper,
     );
   }
 

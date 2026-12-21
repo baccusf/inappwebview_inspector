@@ -1,6 +1,6 @@
 name: inappwebview_inspector
 description: "Modern Flutter WebView DevTools for flutter_inappwebview: console, JSON tree viewer, opt-in network monitor, storage & cookies editor, and embeddable panel."
-version: 1.1.0
+version: 1.1.1
 homepage: https://github.com/baccusf/inappwebview_inspector
 repository: https://github.com/baccusf/inappwebview_inspector
 issue_tracker: https://github.com/baccusf/inappwebview_inspector/issues
@@ -18,8 +18,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
   flutter_inappwebview: ^6.1.5
-  pointer_interceptor: ^0.10.1
 
 dev_dependencies:
   flutter_test:
@@ -31,6 +32,19 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  plugin:
+    platforms:
+      android:
+        dartPluginClass: InAppWebViewInspectorPluginRegistrant
+      ios:
+        pluginClass: InAppWebViewInspectorPlugin
+      macos:
+        dartPluginClass: InAppWebViewInspectorPluginRegistrant
+      windows:
+        dartPluginClass: InAppWebViewInspectorPluginRegistrant
+      web:
+        pluginClass: InAppWebViewInspectorWebPlugin
+        fileName: src/ui/inappwebview_inspector_web_plugin.dart
 
   # To add assets to your package, add an assets section, like this:
   # assets:

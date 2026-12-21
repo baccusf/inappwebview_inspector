@@ -21,6 +21,7 @@ export 'src/ui/inappwebview_inspector_info_tab.dart';
 export 'src/ui/inappwebview_inspector_gesture_trigger.dart';
 export 'src/ui/inappwebview_inspector_floating_button.dart';
 export 'src/ui/inappwebview_inspector_localization_wrapper.dart';
+export 'src/ui/inappwebview_inspector_pointer_barrier.dart';
 export 'src/ui/inappwebview_inspector_theme.dart';
 export 'src/ui/inappwebview_inspector_json_tree_view.dart';
 export 'src/ui/inappwebview_inspector_header_widget.dart';

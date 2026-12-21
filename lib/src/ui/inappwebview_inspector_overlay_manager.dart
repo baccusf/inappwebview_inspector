@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'inappwebview_inspector_floating_button.dart';
 import 'inappwebview_inspector_localization_wrapper.dart';
+import 'inappwebview_inspector_pointer_barrier.dart';
 import 'inappwebview_inspector_theme.dart';
 import 'inappwebview_inspector_widget.dart';
 import '../core/inappwebview_inspector_interface.dart';
@@ -106,6 +107,7 @@ class InAppWebViewInspectorOverlayManager {
     InAppWebViewInspectorTheme? theme,
     VoidCallback? onPressed,
     Alignment initialAlignment = Alignment.bottomRight,
+    InAppWebViewInspectorOverlayWrapper? overlayWrapper,
   }) {
     if (_floatingButtonEntry != null) {
       return;
@@ -123,6 +125,7 @@ class InAppWebViewInspectorOverlayManager {
         theme: theme,
         onPressed: onPressed,
         initialAlignment: initialAlignment,
+        overlayWrapper: overlayWrapper,
       );
       return;
     }
@@ -154,6 +157,7 @@ class InAppWebViewInspectorOverlayManager {
           theme: theme,
           onPressed: onPressed,
           initialAlignment: initialAlignment,
+          overlayWrapper: overlayWrapper,
         );
         return;
       }
@@ -185,6 +189,7 @@ class InAppWebViewInspectorOverlayManager {
     InAppWebViewInspectorTheme? theme,
     VoidCallback? onPressed,
     Alignment initialAlignment = Alignment.bottomRight,
+    InAppWebViewInspectorOverlayWrapper? overlayWrapper,
   }) {
     if (_floatingButtonEntry != null || !context.mounted) {
       return;
@@ -202,6 +207,7 @@ class InAppWebViewInspectorOverlayManager {
           theme: theme,
           onPressed: onPressed,
           initialAlignment: initialAlignment,
+          overlayWrapper: overlayWrapper,
         ),
       );
       _floatingButtonEntry = entry;

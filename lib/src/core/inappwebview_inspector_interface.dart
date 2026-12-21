@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'inappwebview_inspector_network_log.dart';
+import '../ui/inappwebview_inspector_pointer_barrier.dart';
 import '../ui/inappwebview_inspector_theme.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 
@@ -189,6 +190,17 @@ class InAppWebViewInspectorConfig {
   /// Visual theme for the inspector UI
   final InAppWebViewInspectorTheme theme;
 
+  /// Optional custom wrapper applied around floating inspector overlay shells
+  /// (main floating window, minimal pill, and floating debug button).
+  ///
+  /// For example, iOS host apps using `InAppWebView(preventGestureDelay: true)`
+  /// can plug in `pointer_interceptor` without restricting this package's
+  /// pub.dev platform support:
+  /// ```dart
+  /// overlayWrapper: (context, child) => PointerInterceptor(child: child),
+  /// ```
+  final InAppWebViewInspectorOverlayWrapper? overlayWrapper;
+
   const InAppWebViewInspectorConfig({
     this.maxConsoleLogCount = 1000,
     this.enableAutoResultLogging = true,
@@ -206,6 +218,7 @@ class InAppWebViewInspectorConfig {
     this.onNetworkLog,
     this.localizations = InAppWebViewInspectorLocalizations.english,
     this.theme = InAppWebViewInspectorTheme.dark,
+    this.overlayWrapper,
   });
 
   static const InAppWebViewInspectorConfig defaultConfig =

@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-21
+
+### 🐛 Bug Fixes & Platform Support
+
+- **Restored Multi-Platform pub.dev Support (Android, iOS, macOS, Windows, Web)**:
+  - Removed the external `pointer_interceptor` dependency (which declared only `iOS` and `Web` in `flutter.plugin.platforms`, causing `pana` / pub.dev to mark Android, macOS, and Windows as unsupported).
+  - Replaced it with a built-in, platform-aware `InAppWebViewInspectorPointerBarrier`:
+    - **iOS**: Added a lightweight native Swift `UiKitView` pointer barrier (`InAppWebViewInspectorPlugin`, CocoaPods + Swift Package Manager ready) so floating inspector overlays still block touch and scroll bleed-through to underlying `WKWebView` instances.
+    - **Web**: Implemented a zero-dependency `HtmlElementView` (`div`) pointer barrier via `dart:js_interop` conditional import.
+    - **Android / macOS / Windows**: Registered Dart-only no-op plugin registrants (`dartPluginClass`, `native_build: false`) with zero native build overhead.
+  - Added optional `overlayWrapper` (`InAppWebViewInspectorOverlayWrapper`) on `InAppWebViewInspectorConfig`, `InAppWebViewInspector.initialize*`, `InAppWebViewInspectorWidget`, and `InAppWebViewInspectorFloatingButton` for custom host-app overlay wrapping.
+  - Added unit/widget tests verifying iOS `UiKitView` barrier, Android no-op behavior, and custom `overlayWrapper` propagation.
+
+---
+
 ## [1.1.0] - 2026-12-21
 
 ### ⚡ Scroll Performance Improvements

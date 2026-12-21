@@ -2,12 +2,12 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../core/inappwebview_inspector.dart';
 import '../core/inappwebview_inspector_factory.dart';
 import '../core/inappwebview_inspector_interface.dart';
 import '../core/inappwebview_inspector_network_log.dart';
 import 'inappwebview_inspector_localization_wrapper.dart';
+import 'inappwebview_inspector_pointer_barrier.dart';
 import 'inappwebview_inspector_theme.dart';
 
 /// Draggable, edge-snapping floating debug button that toggles the WebView
@@ -17,6 +17,7 @@ class InAppWebViewInspectorFloatingButton extends StatefulWidget {
   final InAppWebViewInspectorTheme? theme;
   final VoidCallback? onPressed;
   final Alignment initialAlignment;
+  final InAppWebViewInspectorOverlayWrapper? overlayWrapper;
 
   const InAppWebViewInspectorFloatingButton({
     super.key,
@@ -24,6 +25,7 @@ class InAppWebViewInspectorFloatingButton extends StatefulWidget {
     this.theme,
     this.onPressed,
     this.initialAlignment = Alignment.bottomRight,
+    this.overlayWrapper,
   });
 
   @override
@@ -61,6 +63,9 @@ class _InAppWebViewInspectorFloatingButtonState
     }
     return _resolvedInspector?.config.theme ?? InAppWebViewInspectorTheme.dark;
   }
+
+  InAppWebViewInspectorOverlayWrapper? get _overlayWrapper =>
+      widget.overlayWrapper ?? _resolvedInspector?.config.overlayWrapper;
 
   @override
   void initState() {
@@ -177,10 +182,13 @@ class _InAppWebViewInspectorFloatingButtonState
       top: currentPos.dy,
       child: ensureInspectorLocalizations(
         context,
-        PointerInterceptor(
+        InAppWebViewInspectorPointerBarrier(
+          overlayWrapper: _overlayWrapper,
           child: Material(
             color: Colors.transparent,
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPressStart: (_) {},
               onTap: () {
                 final callback = widget.onPressed;
                 if (callback != null) {

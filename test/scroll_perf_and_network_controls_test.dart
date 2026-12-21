@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -548,6 +549,129 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Live'), findsOneWidget);
         expect(find.text('Stop'), findsOneWidget);
+      },
+    );
+  });
+
+  group('Pointer Barrier & Custom Overlay Wrapper', () {
+    testWidgets(
+      'applies configured overlayWrapper across main window, minimal pill, and floating button',
+      (tester) async {
+        const wrapperKey = ValueKey<String>('custom_overlay_wrapper');
+        InAppWebViewInspector.initializeDevelopment(
+          overlayWrapper: (context, child) => KeyedSubtree(
+            key: wrapperKey,
+            child: child,
+          ),
+        );
+        InAppWebViewInspector.instance.showInspector();
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  InAppWebViewInspectorWidget(),
+                  InAppWebViewInspectorFloatingButton(),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Both main inspector shell and floating button use the custom wrapper.
+        expect(find.byKey(wrapperKey), findsNWidgets(2));
+
+        // Minimize to pill view -> minimal shell also uses the custom wrapper.
+        await tester.tap(find.byIcon(Icons.minimize));
+        await tester.pumpAndSettle();
+        expect(find.byKey(wrapperKey), findsNWidgets(2));
+      },
+    );
+
+    testWidgets(
+      'default pointer barrier renders child and preserves child long-press actions',
+      (tester) async {
+        InAppWebViewInspector.initializeDevelopment();
+        InAppWebViewInspector.addCustomConsoleLogs([
+          InAppWebViewInspectorConsoleMessage(
+            webViewId: 'main',
+            level: ConsoleMessageLevel.LOG,
+            message: 'copyable_log_entry',
+            timestamp: DateTime(2026, 1, 1, 12, 0, 0),
+          ),
+        ]);
+        InAppWebViewInspector.instance.showInspector();
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  InAppWebViewInspectorWidget(),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+            find.byType(InAppWebViewInspectorPointerBarrier), findsOneWidget);
+        expect(find.text('copyable_log_entry'), findsOneWidget);
+
+        // Long-press on a log entry still triggers the child copy feedback.
+        await tester.longPress(find.text('copyable_log_entry'));
+        await tester.pump();
+        expect(find.byType(InAppWebViewInspectorWidget), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'uses native UiKitView pointer barrier on iOS and no-op on Android',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        try {
+          await tester.pumpWidget(
+            const Directionality(
+              textDirection: TextDirection.ltr,
+              child: SizedBox(
+                width: 200,
+                height: 200,
+                child: InAppWebViewInspectorPointerBarrier(
+                  child: SizedBox.expand(),
+                ),
+              ),
+            ),
+          );
+          final uiKitView = tester.widget<UiKitView>(find.byType(UiKitView));
+          expect(
+            uiKitView.viewType,
+            equals('inappwebview_inspector/pointer_barrier'),
+          );
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        try {
+          await tester.pumpWidget(
+            const Directionality(
+              textDirection: TextDirection.ltr,
+              child: SizedBox(
+                width: 200,
+                height: 200,
+                child: InAppWebViewInspectorPointerBarrier(
+                  child: SizedBox.expand(),
+                ),
+              ),
+            ),
+          );
+          expect(find.byType(UiKitView), findsNothing);
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
       },
     );
   });

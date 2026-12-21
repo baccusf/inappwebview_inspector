@@ -3,7 +3,6 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../core/inappwebview_inspector_factory.dart';
 import '../core/inappwebview_inspector_interface.dart';
 import '../utils/inappwebview_inspector_constants.dart';
@@ -12,6 +11,7 @@ import 'inappwebview_inspector_localization_wrapper.dart';
 import 'inappwebview_inspector_minimal_view.dart';
 import 'inappwebview_inspector_overlay_manager.dart';
 import 'inappwebview_inspector_panel.dart';
+import 'inappwebview_inspector_pointer_barrier.dart';
 import 'inappwebview_inspector_theme.dart';
 
 /// Size calculation helper extension for inspector size modes.
@@ -62,12 +62,14 @@ class InAppWebViewInspectorWidget extends StatefulWidget {
   final InAppWebViewInspectorInterface? inspector;
   final InAppWebViewInspectorConfig? config;
   final InAppWebViewInspectorTheme? theme;
+  final InAppWebViewInspectorOverlayWrapper? overlayWrapper;
 
   const InAppWebViewInspectorWidget({
     super.key,
     this.inspector,
     this.config,
     this.theme,
+    this.overlayWrapper,
   });
 
   @override
@@ -111,6 +113,9 @@ class _InAppWebViewInspectorWidgetState
   bool _isManualWidget = false;
 
   InAppWebViewInspectorTheme get _theme => widget.theme ?? _config.theme;
+
+  InAppWebViewInspectorOverlayWrapper? get _overlayWrapper =>
+      widget.overlayWrapper ?? _config.overlayWrapper;
 
   @override
   void initState() {
@@ -290,6 +295,7 @@ class _InAppWebViewInspectorWidgetState
                 hasConsoleErrors: _errorCount > 0,
                 errorCount: _errorCount,
                 theme: theme,
+                overlayWrapper: _overlayWrapper,
                 onPanStart: (_) {
                   setState(() {
                     _isDragging = true;
@@ -323,7 +329,8 @@ class _InAppWebViewInspectorWidgetState
                   child: SizedBox(
                     width: targetSize.width,
                     height: targetSize.height,
-                    child: PointerInterceptor(
+                    child: InAppWebViewInspectorPointerBarrier(
+                      overlayWrapper: _overlayWrapper,
                       child: Container(
                         width: targetSize.width,
                         height: targetSize.height,
@@ -355,6 +362,7 @@ class _InAppWebViewInspectorWidgetState
                               children: [
                                 GestureDetector(
                                   behavior: HitTestBehavior.opaque,
+                                  onLongPressStart: (_) {},
                                   onPanStart: (_) {
                                     setState(() {
                                       _isDragging = true;
@@ -402,6 +410,7 @@ class _InAppWebViewInspectorWidgetState
                                       onTap: () {
                                         FocusScope.of(context).unfocus();
                                       },
+                                      onLongPressStart: (_) {},
                                       onVerticalDragStart: (_) {},
                                       onHorizontalDragStart: (_) {},
                                       child: RepaintBoundary(
