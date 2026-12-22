@@ -372,10 +372,10 @@ class InAppWebViewInspector {
     }
     InAppWebViewInspectorOverlayManager.showFloatingButton(
       inspector: instance,
-      theme: theme ?? instance.config.theme,
+      theme: theme,
       onPressed: onPressed,
       initialAlignment: initialAlignment,
-      overlayWrapper: overlayWrapper ?? instance.config.overlayWrapper,
+      overlayWrapper: overlayWrapper,
     );
   }
 
@@ -452,11 +452,70 @@ class InAppWebViewInspector {
     );
   }
 
+  /// Updates the active inspector configuration at runtime without losing
+  /// registered WebViews, logs, network monitoring, or selected DOM elements.
+  static void updateConfig(InAppWebViewInspectorConfig config) {
+    if (!isInitialized) {
+      return;
+    }
+    instance.updateConfig(config);
+  }
+
+  /// Updates the visual [theme] of all mounted inspector overlays and panels
+  /// at runtime without losing state.
+  static void setTheme(InAppWebViewInspectorTheme theme) {
+    if (!isInitialized) {
+      return;
+    }
+    instance.updateConfig(instance.config.copyWith(theme: theme));
+  }
+
+  /// Updates the UI [localizations] of all mounted inspector overlays and
+  /// panels at runtime without losing state.
+  static void setLocalizations(
+    InAppWebViewInspectorLocalizations localizations,
+  ) {
+    if (!isInitialized) {
+      return;
+    }
+    instance.updateConfig(
+      instance.config.copyWith(localizations: localizations),
+    );
+  }
+
   /// Clear all captured network request logs.
   static void clearNetworkLogs() {
     if (!isInitialized) {
       return;
     }
     instance.clearNetworkLogs();
+  }
+
+  /// Whether interactive HTML element pick mode is currently active.
+  static bool get isElementPickerActive =>
+      isInitialized ? instance.isElementPickerActive : false;
+
+  /// Starts interactive HTML element pick mode on [webViewId] (or active WebView).
+  static Future<bool> startElementPicker({String? webViewId}) async {
+    if (!isInitialized) {
+      return false;
+    }
+    return instance.startElementPicker(webViewId: webViewId);
+  }
+
+  /// Stops interactive HTML element pick mode.
+  static Future<bool> stopElementPicker({bool clearHighlight = false}) async {
+    if (!isInitialized) {
+      return false;
+    }
+    return instance.stopElementPicker(clearHighlight: clearHighlight);
+  }
+
+  /// Removes the Box Model highlight overlay from the active WebView.
+  static Future<bool> clearElementHighlight() async {
+    if (!isInitialized) {
+      return false;
+    }
+    return instance.clearElementHighlight();
   }
 }

@@ -5,28 +5,18 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inappwebview_inspector/inappwebview_inspector.dart';
 
-/// Custom interface implementation verifying widget works without impl downcasting.
-class _CustomInspector implements InAppWebViewInspectorInterface {
-  final InAppWebViewInspectorConfig _config;
+/// Custom subclass extending [InAppWebViewInspectorBase], verifying that
+/// widgets work cleanly without impl downcasting or stubbing every method.
+class _CustomInspector extends InAppWebViewInspectorBase {
+  InAppWebViewInspectorConfig _config;
   final List<InAppWebViewInspectorConsoleMessage> _logs = [];
-  final List<InAppWebViewInspectorNetworkLog> _networkLogs = [];
-  final Map<String, InAppWebViewInspectorInstance> _webViews = {};
   final StreamController<List<InAppWebViewInspectorConsoleMessage>> _logsCtrl =
       StreamController.broadcast();
-  final StreamController<List<InAppWebViewInspectorNetworkLog>>
-      _networkLogsCtrl = StreamController.broadcast();
-  final StreamController<bool> _networkAutoStartCtrl =
+  final StreamController<InAppWebViewInspectorConfig> _configCtrl =
       StreamController.broadcast();
-  bool _networkAutoStart = false;
-  final StreamController<String> _activeCtrl = StreamController.broadcast();
   final StreamController<bool> _visibleCtrl = StreamController.broadcast();
-  final StreamController<bool> _enabledCtrl = StreamController.broadcast();
-  final StreamController<Map<String, InAppWebViewInspectorInstance>>
-      _webViewsCtrl = StreamController.broadcast();
 
   bool _visible = true;
-  bool _enabled = true;
-  String _activeId = '';
 
   _CustomInspector(this._config);
 
@@ -34,50 +24,27 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
   InAppWebViewInspectorConfig get config => _config;
 
   @override
+  void updateConfig(InAppWebViewInspectorConfig config) {
+    _config = config;
+    _configCtrl.add(_config);
+  }
+
+  @override
+  Stream<InAppWebViewInspectorConfig> get configStream => _configCtrl.stream;
+
+  @override
   Stream<List<InAppWebViewInspectorConsoleMessage>> get consoleLogsStream =>
       _logsCtrl.stream;
 
   @override
-  Stream<List<InAppWebViewInspectorNetworkLog>> get networkLogsStream =>
-      _networkLogsCtrl.stream;
-
-  @override
-  Stream<bool> get isNetworkAutoStartEnabledStream =>
-      _networkAutoStartCtrl.stream;
-
-  @override
-  Stream<String> get activeWebViewIdStream => _activeCtrl.stream;
-
-  @override
   Stream<bool> get isInspectorVisibleStream => _visibleCtrl.stream;
-
-  @override
-  Stream<bool> get isInspectorEnabledStream => _enabledCtrl.stream;
-
-  @override
-  Stream<Map<String, InAppWebViewInspectorInstance>> get webViewsStream =>
-      _webViewsCtrl.stream;
 
   @override
   List<InAppWebViewInspectorConsoleMessage> get consoleLogs =>
       List.unmodifiable(_logs);
 
   @override
-  List<InAppWebViewInspectorNetworkLog> get networkLogs =>
-      List.unmodifiable(_networkLogs);
-
-  @override
-  String get activeWebViewId => _activeId;
-
-  @override
-  Map<String, InAppWebViewInspectorInstance> get webViews =>
-      Map.unmodifiable(_webViews);
-
-  @override
   bool get isInspectorVisible => _visible;
-
-  @override
-  bool get isInspectorEnabled => _enabled;
 
   @override
   void addCustomConsoleLog(InAppWebViewInspectorConsoleMessage message) {
@@ -86,96 +53,10 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
   }
 
   @override
-  void addConsoleLog(String webViewId, ConsoleMessage message) {
-    addCustomConsoleLog(
-      InAppWebViewInspectorConsoleMessage(
-        webViewId: webViewId,
-        level: message.messageLevel,
-        message: message.message,
-        timestamp: DateTime.now(),
-      ),
-    );
-  }
-
-  @override
-  void addConsoleLogs(String webViewId, List<ConsoleMessage> messages) {
-    for (final msg in messages) {
-      addConsoleLog(webViewId, msg);
-    }
-  }
-
-  @override
-  void addCustomConsoleLogs(
-    List<InAppWebViewInspectorConsoleMessage> messages,
-  ) {
-    for (final msg in messages) {
-      addCustomConsoleLog(msg);
-    }
-  }
-
-  @override
   void clearConsoleLogs() {
     _logs.clear();
     _logsCtrl.add(const []);
   }
-
-  @override
-  void addNetworkLog(InAppWebViewInspectorNetworkLog log) {
-    _networkLogs.insert(0, log);
-    _networkLogsCtrl.add(List.unmodifiable(_networkLogs));
-  }
-
-  @override
-  void clearNetworkLogs() {
-    _networkLogs.clear();
-    _networkLogsCtrl.add(const []);
-  }
-
-  @override
-  bool isNetworkMonitoringEnabledFor(String webViewId) => false;
-
-  @override
-  Future<bool> enableNetworkMonitoringForWebView(String webViewId) async =>
-      false;
-
-  @override
-  Future<bool> disableNetworkMonitoringForWebView(String webViewId) async =>
-      false;
-
-  @override
-  bool get isNetworkAutoStartEnabled => _networkAutoStart;
-
-  @override
-  void setNetworkAutoStart(bool enabled) {
-    _networkAutoStart = enabled;
-    _networkAutoStartCtrl.add(enabled);
-  }
-
-  @override
-  void registerWebView(
-    String id,
-    InAppWebViewController controller,
-    String url, {
-    bool? enableNetworkMonitoring,
-  }) {}
-
-  @override
-  void unregisterWebView(String id) {}
-
-  @override
-  void setActiveWebView(String id) {
-    _activeId = id;
-    _activeCtrl.add(_activeId);
-  }
-
-  @override
-  void setWebViewVisibility(String id, bool isVisible) {}
-
-  @override
-  void updateWebViewUrl(String id, String url) {}
-
-  @override
-  Future<void> executeScript(String script) async {}
 
   @override
   void showInspector() {
@@ -190,44 +71,10 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
   }
 
   @override
-  void toggleInspectorVisibility() {
-    if (_visible) {
-      hideInspector();
-    } else {
-      showInspector();
-    }
-  }
-
-  @override
-  void enableInspector() {
-    _enabled = true;
-    _enabledCtrl.add(true);
-  }
-
-  @override
-  void disableInspector() {
-    _enabled = false;
-    _visible = false;
-    _enabledCtrl.add(false);
-    _visibleCtrl.add(false);
-  }
-
-  @override
-  void toggleInspectorEnabled() {
-    if (_enabled) {
-      disableInspector();
-    } else {
-      enableInspector();
-    }
-  }
-
-  @override
   void dispose() {
     _logsCtrl.close();
-    _activeCtrl.close();
+    _configCtrl.close();
     _visibleCtrl.close();
-    _enabledCtrl.close();
-    _webViewsCtrl.close();
   }
 }
 
@@ -411,7 +258,156 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('hello from custom interface'), findsOneWidget);
+
+        // Reactive configStream update on custom subclass
+        custom.updateConfig(
+          custom.config.copyWith(
+            localizations: InAppWebViewInspectorLocalizations.korean,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(InAppWebViewInspectorLocalizations.korean.activeWebView),
+          findsOneWidget,
+        );
+        expect(find.text('실행'), findsOneWidget);
       },
     );
   });
+
+  group('Runtime config updates & InAppWebViewInspectorBase', () {
+    test('InAppWebViewInspectorConfig.copyWith updates selected fields', () {
+      Widget wrapper(BuildContext context, Widget child) => child;
+      final base = InAppWebViewInspectorConfig(
+        maxConsoleLogCount: 100,
+        maxNetworkLogCount: 50,
+        theme: InAppWebViewInspectorTheme.dark,
+        localizations: InAppWebViewInspectorLocalizations.english,
+        overlayWrapper: wrapper,
+      );
+
+      final updated = base.copyWith(
+        maxConsoleLogCount: 250,
+        theme: InAppWebViewInspectorTheme.light,
+        localizations: InAppWebViewInspectorLocalizations.korean,
+      );
+
+      expect(updated.maxConsoleLogCount, 250);
+      expect(updated.maxNetworkLogCount, 50);
+      expect(updated.theme, InAppWebViewInspectorTheme.light);
+      expect(updated.localizations, InAppWebViewInspectorLocalizations.korean);
+      expect(updated.overlayWrapper, same(wrapper));
+    });
+
+    test(
+        'updateConfig trims logs when limits decrease and preserves newer logs',
+        () {
+      InAppWebViewInspector.initializeDevelopment(maxConsoleLogCount: 10);
+      final inspector = InAppWebViewInspector.instance;
+
+      for (var i = 0; i < 6; i++) {
+        inspector.addCustomConsoleLog(
+          InAppWebViewInspectorConsoleMessage(
+            webViewId: 'wv',
+            level: ConsoleMessageLevel.LOG,
+            message: 'log-$i',
+            timestamp: DateTime.now(),
+          ),
+        );
+      }
+      expect(inspector.consoleLogs.length, 6);
+
+      InAppWebViewInspector.updateConfig(
+        inspector.config.copyWith(maxConsoleLogCount: 3),
+      );
+
+      expect(inspector.config.maxConsoleLogCount, 3);
+      expect(inspector.consoleLogs.length, 3);
+      expect(inspector.consoleLogs.first.message, 'log-5');
+    });
+
+    testWidgets(
+      'setTheme and setLocalizations update Widget, Panel, and FloatingButton reactively without losing logs',
+      (tester) async {
+        InAppWebViewInspector.initializeDevelopment(
+          theme: InAppWebViewInspectorTheme.dark,
+          localizations: InAppWebViewInspectorLocalizations.english,
+        );
+        InAppWebViewInspector.instance.showInspector();
+        InAppWebViewInspector.instance.addCustomConsoleLog(
+          InAppWebViewInspectorConsoleMessage(
+            webViewId: 'wv',
+            level: ConsoleMessageLevel.LOG,
+            message: 'preserved-log-entry',
+            timestamp: DateTime.now(),
+          ),
+        );
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  SizedBox.expand(),
+                  InAppWebViewInspectorWidget(),
+                  InAppWebViewInspectorFloatingButton(),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Execute'), findsOneWidget);
+        expect(find.text('preserved-log-entry'), findsOneWidget);
+
+        // Switch localization and theme at runtime
+        InAppWebViewInspector.setLocalizations(
+          InAppWebViewInspectorLocalizations.korean,
+        );
+        InAppWebViewInspector.setTheme(InAppWebViewInspectorTheme.light);
+        await tester.pumpAndSettle();
+
+        expect(find.text('실행'), findsOneWidget);
+        expect(find.text('preserved-log-entry'), findsOneWidget);
+        expect(
+          InAppWebViewInspector.instance.config.theme,
+          InAppWebViewInspectorTheme.light,
+        );
+
+        // Verify FloatingButton picked up the light theme accent color
+        final bugIcon = tester.widget<Icon>(find.byIcon(Icons.bug_report));
+        expect(bugIcon.color, InAppWebViewInspectorTheme.light.accent);
+      },
+    );
+
+    test('InAppWebViewInspectorBase provides safe default no-op behavior',
+        () async {
+      final base = _MinimalBaseInspector();
+      expect(base.config, InAppWebViewInspectorConfig.defaultConfig);
+      expect(base.consoleLogs, isEmpty);
+      expect(base.networkLogs, isEmpty);
+      expect(base.webViews, isEmpty);
+      expect(base.activeWebViewId, isEmpty);
+      expect(base.isInspectorVisible, isFalse);
+      expect(base.isInspectorEnabled, isFalse);
+      expect(base.isElementPickerActive, isFalse);
+      expect(base.selectedElement, isNull);
+      expect(await base.startElementPicker(), isFalse);
+      expect(await base.stopElementPicker(), isFalse);
+      expect(await base.clearElementHighlight(), isFalse);
+      expect(await base.deleteSelectedElement(), isNull);
+      expect(await base.undoElementDelete(), isNull);
+      expect(await base.duplicateSelectedElement(), isNull);
+      expect(await base.setSelectedElementText('hi'), isNull);
+      expect(await base.setSelectedElementAttribute('id', 'a'), isNull);
+      expect(await base.removeSelectedElementAttribute('id'), isNull);
+      expect(await base.setSelectedElementStyle('color', 'red'), isNull);
+      expect(await base.insertChildHtmlIntoSelectedElement('<p/>'), isNull);
+      base.dispose();
+    });
+  });
 }
+
+class _MinimalBaseInspector extends InAppWebViewInspectorBase {}

@@ -2,37 +2,48 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'inappwebview_inspector_element_info.dart';
 import 'inappwebview_inspector_interface.dart';
 import 'inappwebview_inspector_network_log.dart';
+import '../services/inappwebview_inspector_element_service.dart';
 import '../services/inappwebview_inspector_network_service.dart';
 import '../utils/inappwebview_inspector_script_utils.dart';
 import '../ui/inappwebview_inspector_overlay_manager.dart';
 
-/// Concrete implementation of WebView inspection
-class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
-  final InAppWebViewInspectorConfig _config;
+part 'inappwebview_inspector_impl_network.dart';
+part 'inappwebview_inspector_impl_element.dart';
 
+/// Shared state base for domain mixins used by [InAppWebViewInspectorImpl].
+abstract class _InAppWebViewInspectorStateBase {
+  InAppWebViewInspectorConfig _config;
   final Map<String, InAppWebViewInspectorInstance> _webViews = {};
-  final List<InAppWebViewInspectorConsoleMessage> _consoleLogs = [];
-  final List<InAppWebViewInspectorNetworkLog> _networkLogs = [];
-  final Set<String> _networkEnabledWebViews = <String>{};
-  final Set<String> _networkPausedWebViews = <String>{};
-
   String _activeWebViewId = '';
-  bool _isInspectorVisible = false;
-  bool _isInspectorEnabled = false;
-  bool _isNetworkAutoStartEnabled = false;
   bool _isDisposed = false;
 
+  _InAppWebViewInspectorStateBase(this._config);
+
+  void _safeAdd<T>(StreamController<T> controller, T value) {
+    if (!_isDisposed && !controller.isClosed) {
+      controller.add(value);
+    }
+  }
+}
+
+/// Concrete implementation of WebView inspection
+class InAppWebViewInspectorImpl extends _InAppWebViewInspectorStateBase
+    with _InspectorNetworkMixin, _InspectorElementMixin
+    implements InAppWebViewInspectorInterface {
+  final List<InAppWebViewInspectorConsoleMessage> _consoleLogs = [];
+
+  bool _isInspectorVisible = false;
+  bool _isInspectorEnabled = false;
+
   // Stream controllers for reactive updates
+  final StreamController<InAppWebViewInspectorConfig> _configController =
+      StreamController<InAppWebViewInspectorConfig>.broadcast();
   final StreamController<List<InAppWebViewInspectorConsoleMessage>>
       _consoleLogsController =
       StreamController<List<InAppWebViewInspectorConsoleMessage>>.broadcast();
-  final StreamController<List<InAppWebViewInspectorNetworkLog>>
-      _networkLogsController =
-      StreamController<List<InAppWebViewInspectorNetworkLog>>.broadcast();
-  final StreamController<bool> _networkAutoStartController =
-      StreamController<bool>.broadcast();
   final StreamController<String> _activeWebViewController =
       StreamController<String>.broadcast();
   final StreamController<bool> _visibilityController =
@@ -44,25 +55,40 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       StreamController<Map<String, InAppWebViewInspectorInstance>>.broadcast();
 
   InAppWebViewInspectorImpl([
-    this._config = InAppWebViewInspectorConfig.defaultConfig,
-  ]) : _isNetworkAutoStartEnabled = _config.enableNetworkMonitoring;
+    super.config = InAppWebViewInspectorConfig.defaultConfig,
+  ]) {
+    _isNetworkAutoStartEnabled = _config.enableNetworkMonitoring;
+  }
 
   /// Current inspector configuration
   @override
   InAppWebViewInspectorConfig get config => _config;
 
+  @override
+  Stream<InAppWebViewInspectorConfig> get configStream =>
+      _configController.stream;
+
+  @override
+  void updateConfig(InAppWebViewInspectorConfig config) {
+    if (_isDisposed) {
+      return;
+    }
+    _config = config;
+    if (_consoleLogs.length > _config.maxConsoleLogCount) {
+      _consoleLogs.removeRange(_config.maxConsoleLogCount, _consoleLogs.length);
+      _safeAdd(
+        _consoleLogsController,
+        List<InAppWebViewInspectorConsoleMessage>.unmodifiable(_consoleLogs),
+      );
+    }
+    _trimNetworkLogsToConfigLimit();
+    _safeAdd(_configController, _config);
+  }
+
   // Stream getters for reactive updates
   @override
   Stream<List<InAppWebViewInspectorConsoleMessage>> get consoleLogsStream =>
       _consoleLogsController.stream;
-
-  @override
-  Stream<List<InAppWebViewInspectorNetworkLog>> get networkLogsStream =>
-      _networkLogsController.stream;
-
-  @override
-  Stream<bool> get isNetworkAutoStartEnabledStream =>
-      _networkAutoStartController.stream;
 
   @override
   Stream<String> get activeWebViewIdStream => _activeWebViewController.stream;
@@ -76,12 +102,6 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   @override
   Stream<Map<String, InAppWebViewInspectorInstance>> get webViewsStream =>
       _webViewsController.stream;
-
-  void _safeAdd<T>(StreamController<T> controller, T value) {
-    if (!_isDisposed && !controller.isClosed) {
-      controller.add(value);
-    }
-  }
 
   @override
   void registerWebView(
@@ -131,9 +151,10 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
 
   @override
   void unregisterWebView(String id) {
-    _webViews.remove(id);
+    final removed = _webViews.remove(id);
     _networkEnabledWebViews.remove(id);
     _networkPausedWebViews.remove(id);
+    _cleanupElementStateForUnregisteredWebView(id, removed);
 
     if (_activeWebViewId == id) {
       _activeWebViewId = _webViews.keys.isNotEmpty ? _webViews.keys.first : '';
@@ -295,83 +316,6 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       _consoleLogsController,
       List<InAppWebViewInspectorConsoleMessage>.unmodifiable(_consoleLogs),
     );
-  }
-
-  @override
-  void addNetworkLog(InAppWebViewInspectorNetworkLog log) {
-    _networkLogs.insert(0, log);
-    if (_networkLogs.length > _config.maxNetworkLogCount) {
-      _networkLogs.removeRange(_config.maxNetworkLogCount, _networkLogs.length);
-    }
-    _safeAdd(
-      _networkLogsController,
-      List<InAppWebViewInspectorNetworkLog>.unmodifiable(_networkLogs),
-    );
-    _config.onNetworkLog?.call(log);
-  }
-
-  @override
-  void clearNetworkLogs() {
-    _networkLogs.clear();
-    _safeAdd(
-      _networkLogsController,
-      List<InAppWebViewInspectorNetworkLog>.unmodifiable(_networkLogs),
-    );
-  }
-
-  @override
-  bool isNetworkMonitoringEnabledFor(String webViewId) {
-    if (webViewId.isEmpty) {
-      return false;
-    }
-    return _networkEnabledWebViews.contains(webViewId);
-  }
-
-  @override
-  Future<bool> enableNetworkMonitoringForWebView(String webViewId) async {
-    final webView = _webViews[webViewId];
-    if (webView == null) {
-      return false;
-    }
-
-    _networkPausedWebViews.remove(webViewId);
-    _networkEnabledWebViews.add(webViewId);
-    return InAppWebViewInspectorNetworkService.installHook(
-      webViewId: webViewId,
-      controller: webView.controller,
-      onLog: addNetworkLog,
-    );
-  }
-
-  @override
-  Future<bool> disableNetworkMonitoringForWebView(String webViewId) async {
-    _networkEnabledWebViews.remove(webViewId);
-    if (webViewId.isNotEmpty) {
-      _networkPausedWebViews.add(webViewId);
-    }
-    final webView = _webViews[webViewId];
-    if (webView == null) {
-      return false;
-    }
-
-    return InAppWebViewInspectorNetworkService.uninstallHook(
-      controller: webView.controller,
-    );
-  }
-
-  @override
-  bool get isNetworkAutoStartEnabled => _isNetworkAutoStartEnabled;
-
-  @override
-  void setNetworkAutoStart(bool enabled) {
-    if (_isNetworkAutoStartEnabled == enabled) {
-      return;
-    }
-    _isNetworkAutoStartEnabled = enabled;
-    if (enabled) {
-      _networkPausedWebViews.clear();
-    }
-    _safeAdd(_networkAutoStartController, _isNetworkAutoStartEnabled);
   }
 
   @override
@@ -568,10 +512,6 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       List.unmodifiable(_consoleLogs);
 
   @override
-  List<InAppWebViewInspectorNetworkLog> get networkLogs =>
-      List.unmodifiable(_networkLogs);
-
-  @override
   String get activeWebViewId => _activeWebViewId;
 
   @override
@@ -607,6 +547,7 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
 
   @override
   void hideInspector() {
+    _cleanupElementHighlightOnHideOrDispose();
     _isInspectorVisible = false;
     _safeAdd(_visibilityController, _isInspectorVisible);
 
@@ -622,6 +563,7 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
 
   @override
   void disableInspector() {
+    _cleanupElementHighlightOnHideOrDispose();
     _isInspectorEnabled = false;
     _isInspectorVisible = false;
     _safeAdd(_enabledController, _isInspectorEnabled);
@@ -647,12 +589,15 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
     }
     _isDisposed = true;
 
+    _cleanupElementHighlightOnHideOrDispose();
+
     // Clean up overlay UI
     InAppWebViewInspectorOverlayManager.dispose();
 
+    _configController.close();
     _consoleLogsController.close();
-    _networkLogsController.close();
-    _networkAutoStartController.close();
+    _disposeNetworkControllers();
+    _disposeElementControllers();
     _activeWebViewController.close();
     _visibilityController.close();
     _enabledController.close();

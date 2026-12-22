@@ -13,12 +13,13 @@ A powerful WebView inspector and debugging tool for `flutter_inappwebview`. Prov
 
 ## ✨ Features
 
-### 🧰 **4-Tab Modern WebView DevTools Suite** *(v1.0.0 – v1.2.0)*
+### 🧰 **5-Tab Modern WebView DevTools Suite** *(v2.0.0)*
 - **Console Tab**: Real-time log monitoring (`All`, `LOG`, `WARN`, `ERR`, `DBG`, `INFO`, `★ Saved`), keyword search, bookmarks, collapsible JSON Tree viewer with cached parsing & lazy `>10KB` `Parse JSON`, and batch log ingestion (`addCustomConsoleLogs`).
+- **Elements Tab (Interactive DOM Picker & Live Editor)**: Touch-and-drag Chrome-style Box Model highlight overlay (CSP-safe, Open Shadow DOM aware), Parent/Sibling/Child navigation, Attributes, filterable Computed Styles, CSS Selector / XPath copy, `window.$0` Console binding, and live DOM mutations (**Hide/Show**, **Delete + Undo**, **Duplicate**, **Edit Text**, **Attributes**, **Inline Styles**, **+ Child HTML**).
 - **Network Tab (`fetch` / `XHR`)**: Opt-in & 0ms start-time capture (`InAppWebViewInspector.createNetworkUserScript()`), per-WebView `enableNetworkMonitoring`, one-tap Stop/Resume, runtime Auto-start toggle, `ERR`/`SLOW` filters, JSON payload tree, and POSIX **Copy cURL**.
 - **Storage & Cookies Tab**: `localStorage`, `sessionStorage`, and Cookies CRUD combining native `CookieManager` (**`HttpOnly` & `Secure` badges** + native deletion) with `document.cookie`.
 - **Navigation & Page Info Tab**: Back/Forward/Reload, editable URL bar, and copyable diagnostics (`Title`, `URL`, `Ready State`, `Viewport`, `DOM Nodes`, `Load Time`, `User Agent`).
-- **Triggers, Themes & BottomSheet**: 5-tap gesture trigger, draggable floating button, `InAppWebViewInspector.showBottomSheet(context)`, Dark / Light / System (`InAppWebViewInspectorTheme.of(context)`) themes, and 8 languages + `fromPlatformLocale()`.
+- **Triggers, Reactive Config, Themes & BottomSheet**: 5-tap gesture trigger, draggable floating button, `InAppWebViewInspector.showBottomSheet(context)`, live `setTheme` / `setLocalizations` / `updateConfig` (zero log/WebView reset), Dark / Light / System (`InAppWebViewInspectorTheme.of(context)`) themes, and 8 languages + `fromPlatformLocale()`.
 
 ### 🚀 **Zero Setup Auto UI Injection**
 - **No Manual Widget Placement**: Inspector UI automatically injects as overlay when `show()` is called
@@ -77,7 +78,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^1.2.0
+  inappwebview_inspector: ^2.0.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -565,19 +566,19 @@ The inspector comes with 15+ ready-to-use JavaScript snippets:
 <table>
   <tr>
     <td align="center"><img src="screenshots/ios_console_dark.png" width="210" alt="Console Tab (Dark)"><br><sub><b>Console (Dark)</b><br>JSON Tree · INFO/ERR Filters · Floating Button</sub></td>
+    <td align="center"><img src="screenshots/ios_elements_dark.png" width="210" alt="Elements Tab"><br><sub><b>Elements</b><br>DOM Picker · Box Model · Live DOM Editing · $0</sub></td>
     <td align="center"><img src="screenshots/ios_network_dark.png" width="210" alt="Network Tab"><br><sub><b>Network</b><br>Live / Stop / Auto-start · SLOW · cURL</sub></td>
-    <td align="center"><img src="screenshots/ios_storage_dark.png" width="210" alt="Storage & Cookies Tab"><br><sub><b>Storage &amp; Cookies</b><br>localStorage JSON · Native CookieManager</sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="screenshots/ios_storage_dark.png" width="210" alt="Storage & Cookies Tab"><br><sub><b>Storage &amp; Cookies</b><br>localStorage JSON · Native CookieManager</sub></td>
     <td align="center"><img src="screenshots/ios_info_dark.png" width="210" alt="Navigation & Page Info Tab"><br><sub><b>Navigation &amp; Page Info</b><br>URL Bar · Viewport / DOM / Load Time</sub></td>
     <td align="center"><img src="screenshots/ios_console_light.png" width="210" alt="Light Theme"><br><sub><b>Light Theme</b><br>High-contrast Light / System Theme</sub></td>
-    <td></td>
   </tr>
 </table>
 
 ### Key Interface Features Shown:
 - **🖱️ Draggable Overlay & Floating Button**: Header-only drag eliminates scroll contention with internal lists
-- **🧰 4-Tab DevTools Suite**: Console, Network (`fetch`/`XHR`), Storage & Cookies (`HttpOnly`/`Secure`), and Page Info
+- **🧰 5-Tab DevTools Suite**: Console, Elements (DOM Picker & Live Editor), Network (`fetch`/`XHR`), Storage & Cookies (`HttpOnly`/`Secure`), and Page Info
 - **🎯 WebView Selector**: Dropdown to switch between multiple WebViews
 - **🎨 Dark / Light / System Themes**: Instant theme switching and 8-language localization
 - **📋 Real-time Logs**: Color-coded console output with timestamps

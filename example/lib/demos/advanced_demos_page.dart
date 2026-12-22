@@ -753,3 +753,117 @@ class _PerformanceTestingDemoPageState
     );
   }
 }
+
+/// Interactive HTML Element Inspector playground featuring nested cards,
+/// distinct margin/padding boxes, links, buttons, and an Open Shadow DOM host.
+class ElementInspectorLabPage extends StatefulWidget {
+  const ElementInspectorLabPage({super.key});
+
+  @override
+  State<ElementInspectorLabPage> createState() =>
+      _ElementInspectorLabPageState();
+}
+
+class _ElementInspectorLabPageState extends State<ElementInspectorLabPage> {
+  static const String _webViewId = 'element_inspector_lab';
+  InAppWebViewController? _controller;
+
+  @override
+  void dispose() {
+    _controller?.unregisterInspector();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Element Inspector Lab'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.ads_click),
+            tooltip: 'Pick HTML Element',
+            onPressed: () {
+              InAppWebViewInspector.show();
+              InAppWebViewInspector.startElementPicker(webViewId: _webViewId);
+            },
+          ),
+          TextButton(
+            onPressed: InAppWebViewInspector.toggle,
+            child: const Text('Inspector'),
+          ),
+        ],
+      ),
+      body: InAppWebView(
+        initialData: InAppWebViewInitialData(
+          data: '''
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Element Inspector Lab</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f8fafc; color: #0f172a; }
+    .hero-card { background: #ffffff; border: 2px solid #cbd5e1; border-radius: 14px; padding: 18px; margin: 12px 0; box-shadow: 0 4px 12px rgba(15,23,42,0.08); }
+    .badge { display: inline-block; background: #dbeafe; color: #1d4ed8; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
+    .action-row { display: flex; gap: 10px; margin-top: 14px; }
+    .btn { padding: 10px 16px; border-radius: 8px; border: none; font-weight: 600; font-size: 14px; }
+    .btn-primary { background: #2563eb; color: #ffffff; }
+    .btn-ghost { background: #e2e8f0; color: #1e293b; }
+    .box-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .metric-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+    a.demo-link { display: inline-block; margin-top: 12px; color: #2563eb; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <section id="hero" class="hero-card" data-testid="hero-section">
+    <span class="badge">BOX MODEL &amp; SELECTOR TEST</span>
+    <h2 id="hero-title" style="margin: 4px 0 8px 0;">Tap Target Icon to Pick Elements</h2>
+    <p class="subtitle" style="margin: 0; color: #475569; line-height: 1.45;">
+      Touch &amp; drag across any card, button, link, or Shadow DOM widget below, then release to inspect Box Model, Computed Styles, Attributes, and <code>\$0</code>.
+    </p>
+    <div class="action-row">
+      <button id="buy-btn" class="btn btn-primary" data-action="checkout" onclick="alert('Should NOT fire during pick mode!')">Primary Button</button>
+      <button id="cancel-btn" class="btn btn-ghost" aria-label="Secondary action">Secondary</button>
+    </div>
+    <a class="demo-link" href="https://flutter.dev">Link (blocked while picking) →</a>
+  </section>
+
+  <div class="box-grid">
+    <div class="metric-box" data-metric="latency">
+      <div style="font-size: 12px; color: #64748b;">Latency</div>
+      <div style="font-size: 22px; font-weight: 700; color: #16a34a;">42 ms</div>
+    </div>
+    <div class="metric-box" data-metric="status">
+      <div style="font-size: 12px; color: #64748b;">Status</div>
+      <div style="font-size: 22px; font-weight: 700; color: #2563eb;">Healthy</div>
+    </div>
+  </div>
+
+  <div id="shadow-host" style="margin-top: 16px;"></div>
+  <script>
+    const host = document.getElementById('shadow-host');
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<div id="shadow-card" style="background:#1e293b;color:#f8fafc;padding:16px;border-radius:12px;border:1px solid #334155;"><strong id="shadow-title">Open Shadow DOM Card</strong><p style="margin:6px 0 0 0;font-size:13px;color:#94a3b8;">Element Picker recursively inspects inside open shadow roots.</p></div>';
+  </script>
+</body>
+</html>
+''',
+          baseUrl: WebUri('https://elements-demo.local/'),
+        ),
+        onWebViewCreated: (controller) {
+          _controller = controller;
+          controller.registerInspector(
+            id: _webViewId,
+            url: 'https://elements-demo.local/',
+          );
+        },
+        onConsoleMessage: InAppWebViewInspector.handleConsoleMessage,
+        initialSettings: InAppWebViewSettings(
+          isInspectable: true,
+          javaScriptEnabled: true,
+        ),
+      ),
+    );
+  }
+}

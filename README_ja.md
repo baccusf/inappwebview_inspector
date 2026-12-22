@@ -13,12 +13,13 @@
 
 ## ✨ 主要機能
 
-### 🧰 **4タブ モダン WebView DevTools スイート** *(v1.0.0 – v1.2.0)*
+### 🧰 **5タブ モダン WebView DevTools スイート** *(v2.0.0)*
 - **Console タブ**: リアルタイムログフィルター（`All`, `LOG`, `WARN`, `ERR`, `DBG`, `INFO`, `★ Saved`）、検索、ブックマーク、キャッシュ付き JSON ツリービューア + 10KB 超遅延 `Parse JSON`、一括ログ登録（`addCustomConsoleLogs`）。
+- **Elements タブ（対話型 DOM ピッカー & ライブ編集）**: タッチ＆ドラッグによる Chrome 風 Box Model ハイライト（CSP 安全、Open Shadow DOM 対応）、親/兄弟/子ノード移動、属性、Computed Styles フィルター、CSS セレクター/XPath コピー、`window.$0` コンソール連携、ライブ DOM 編集（**非表示/表示**、**削除 + 元に戻す**、**複製**、**テキスト/属性/インラインスタイル編集**、**子 HTML 追加**）。
 - **Network タブ（`fetch` / `XHR`）**: オプトイン & 0ms 初期キャプチャ（`InAppWebViewInspector.createNetworkUserScript()`）、WebView 個別 `enableNetworkMonitoring`、ワンタップ Stop/Resume、実行時 Auto-start、`ERR`/`SLOW` フィルター、POSIX **cURL コピー**。
 - **Storage & Cookies タブ**: `localStorage`、`sessionStorage`、Cookies の CRUD — ネイティブ `CookieManager` 連携により **`HttpOnly` / `Secure` クッキーのバッジ表示・削除**に対応。
 - **Navigation & Page Info タブ**: 戻る/進む/更新、URL バー、ページ診断カード（Title、URL、Ready State、Viewport、DOM Nodes、Load Time、User Agent）。
-- **トリガー・テーマ・ボトムシート**: 5回タップトリガー、フローティングボタン、`InAppWebViewInspector.showBottomSheet(context)`、Dark / Light / System（`InAppWebViewInspectorTheme.of(context)`）テーマ、8言語 + `fromPlatformLocale()`。
+- **トリガー・リアクティブ設定・テーマ・ボトムシート**: 5回タップトリガー、フローティングボタン、`InAppWebViewInspector.showBottomSheet(context)`、ログ・WebView を保持したまま実行時切り替えできる `setTheme` / `setLocalizations` / `updateConfig`、Dark / Light / System（`InAppWebViewInspectorTheme.of(context)`）テーマ、8言語 + `fromPlatformLocale()`。
 
 ### 🚀 **ゼロセットアップ自動UI注入**
 - **手動ウィジェット配置不要**: `show()`呼び出し時にInspector UIが自動的にオーバーレイとして注入されます
@@ -77,7 +78,7 @@
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^1.2.0
+  inappwebview_inspector: ^2.0.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -402,19 +403,19 @@ InAppWebViewInspector.initializeWithConfig(
 <table>
   <tr>
     <td align="center"><img src="screenshots/ios_console_dark.png" width="210" alt="Console タブ (Dark)"><br><sub><b>Console (Dark)</b><br>JSON Tree · INFO/ERR フィルター · フローティングボタン</sub></td>
+    <td align="center"><img src="screenshots/ios_elements_dark.png" width="210" alt="Elements タブ"><br><sub><b>Elements</b><br>DOM ピッカー · Box Model · ライブ DOM 編集 · $0</sub></td>
     <td align="center"><img src="screenshots/ios_network_dark.png" width="210" alt="Network タブ"><br><sub><b>Network</b><br>Live / Stop / Auto-start · SLOW · cURL</sub></td>
-    <td align="center"><img src="screenshots/ios_storage_dark.png" width="210" alt="Storage & Cookies タブ"><br><sub><b>Storage &amp; Cookies</b><br>localStorage JSON · ネイティブ CookieManager</sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="screenshots/ios_storage_dark.png" width="210" alt="Storage & Cookies タブ"><br><sub><b>Storage &amp; Cookies</b><br>localStorage JSON · ネイティブ CookieManager</sub></td>
     <td align="center"><img src="screenshots/ios_info_dark.png" width="210" alt="Navigation & Page Info タブ"><br><sub><b>Navigation &amp; Page Info</b><br>URL バー · Viewport / DOM / 読み込み時間</sub></td>
     <td align="center"><img src="screenshots/ios_console_light.png" width="210" alt="Light テーマ"><br><sub><b>Light テーマ</b><br>高コントラスト Light / System テーマ</sub></td>
-    <td></td>
   </tr>
 </table>
 
 ### 表示された主要インターフェース機能:
 - **🖱️ ドラッグ可能なオーバーレイ & フローティングボタン**: ヘッダー専用ドラッグによりリストスクロールとの競合を解消
-- **🧰 4タブ DevTools スイート**: Console、Network（`fetch`/`XHR`）、Storage & Cookies（`HttpOnly`/`Secure`）、Page Info
+- **🧰 5タブ DevTools スイート**: Console、Elements（DOM ピッカー & ライブ編集）、Network（`fetch`/`XHR`）、Storage & Cookies（`HttpOnly`/`Secure`）、Page Info
 - **🎯 WebView セレクター**: 複数の WebView 間を切り替えるドロップダウン
 - **🎨 Dark / Light / System テーマ**: テーマの即時切り替えと8言語ローカライゼーション
 - **📋 リアルタイムログ**: タイムスタンプ付きの色分けされたコンソール出力

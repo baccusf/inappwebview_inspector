@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-22
+
+### ✨ Interactive HTML Element Inspector & Lightweight Live DOM Editing
+
+- **Interactive Element Picker (`Elements` Tab + Pick Mode)**:
+  - Added a 5th DevTools tab (`InAppWebViewInspectorTab.elements`) and a quick target icon in the floating header (`InAppWebViewInspectorHeaderWidget`) to launch interactive DOM inspection (`InAppWebViewInspector.startElementPicker()`).
+  - Entering Pick Mode collapses the floating overlay into a compact, non-blocking top banner (`InAppWebViewInspectorPickBanner`) so users can touch and drag directly across the WebView for live Chrome DevTools-style Box Model highlighting (Margin / Border / Padding / Content + floating `tag#id.class W × H` tooltip), then release to select while safely suppressing underlying clicks/navigation.
+  - Supports CSP-safe inline-styled overlay injection (zero `<style>` tags), recursive **Open Shadow DOM** hit-testing (`shadowRoot.elementsFromPoint`), persistent scroll/resize-tracked highlights, parent/sibling/child DOM navigation, filterable Computed Styles, Attributes, `outerHTML` preview, one-tap CSS Selector / XPath copy, and **`window.$0` / `$1` Console integration**.
+- **Lightweight Live DOM Editing (Mobile-Friendly)**:
+  - **Hide / Show Toggle**: Non-destructively toggles `display: none` while restoring the element's original inline `display` value.
+  - **Delete + 1-Level Undo**: Removes the selected element (`deleteSelectedElement`), selects its parent node, and provides an instant **Undo** button (`undoElementDelete`) to reinsert the node at its original parent/sibling position.
+  - **Duplicate**: Clones the selected element (`cloneNode(true)`) right after itself and selects the clone.
+  - **Inline Editing**: Edit `textContent`, add/edit/remove attributes, add/edit/remove inline CSS styles (tap any computed style row), and insert child HTML snippets (`<div>`, `<p>`, `<button>`, or custom HTML).
+  - Localized all Element Inspector and DOM mutation labels across all 8 language presets.
+
+### 🏗️ Architecture & Runtime Configuration Improvements
+
+- **Reactive Runtime Config Updates (`copyWith`, `updateConfig`, `setTheme`, `setLocalizations`, `configStream`)**:
+  - Added `InAppWebViewInspectorConfig.copyWith(...)` and reactive `configStream` / `updateConfig(...)` on `InAppWebViewInspectorInterface` plus static helpers `InAppWebViewInspector.updateConfig(...)`, `setTheme(...)`, and `setLocalizations(...)`.
+  - `InAppWebViewInspectorWidget`, `InAppWebViewInspectorPanel`, and `InAppWebViewInspectorFloatingButton` now reactively update theme, localizations, and overlay wrapper without losing registered WebViews, console/network logs, or the selected DOM element.
+- **Future-Proof `InAppWebViewInspectorBase`**:
+  - Added and exported `InAppWebViewInspectorBase` with safe default no-op implementations for custom mocks and subclasses so future interface additions won't break downstream test doubles.
+- **Modularized Core & Shared UI Components**:
+  - Split `InAppWebViewInspectorImpl` into focused domain `part` files (`inappwebview_inspector_impl_network.dart`, `inappwebview_inspector_impl_element.dart`).
+  - Extracted `InAppWebViewInspectorBoxModelWidget` and shared compact UI primitives (`inappwebview_inspector_shared_widgets.dart`).
+  - Added `Element Inspector Lab` to the example app (`example/lib/demos/advanced_demos_page.dart`) and simplified runtime theme/language switching in `example/lib/main.dart`.
+
+### ⚠️ Migration Notes (Breaking Changes for Custom Extensions)
+
+- **Standard callers (`InAppWebViewInspector.*`, `InAppWebViewInspectorWidget`, `InAppWebViewInspectorPanel`, `InAppWebViewInspectorFloatingButton`)**: **100% source-compatible** with `1.x` — no code changes required.
+- **Custom `implements InAppWebViewInspectorInterface` implementations**: New methods were added for Element Inspection, DOM mutations, and runtime config updates (`configStream`, `updateConfig`, `startElementPicker`, etc.). Switch to `extends InAppWebViewInspectorBase` to inherit safe defaults automatically.
+- **Exhaustive `switch (InAppWebViewInspectorTab)` statements**: Added the new `InAppWebViewInspectorTab.elements` enum value.
+
+---
+
 ## [1.2.0] - 2026-12-22
 
 ### ✨ New Features & Parity with `wkwebview_inspector` v1.0.0

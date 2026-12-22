@@ -13,12 +13,13 @@
 
 ## ✨ 주요 기능
 
-### 🧰 **4탭 모던 WebView DevTools 스위트** *(v1.0.0 – v1.2.0)*
+### 🧰 **5탭 모던 WebView DevTools 스위트** *(v2.0.0)*
 - **Console 탭**: 실시간 로그 필터(`All`, `LOG`, `WARN`, `ERR`, `DBG`, `INFO`, `★ Saved`), 검색, 북마크, 캐시 기반 JSON Tree 뷰어 + 10KB 초과 온디맨드 `Parse JSON`, 배치 로그 수집(`addCustomConsoleLogs`).
+- **Elements 탭 (대화형 DOM 피커 & 라이브 편집)**: 터치·드래그 Chrome 스타일 Box Model 하이라이트 오버레이(CSP 안전, Open Shadow DOM 지원), 부모/형제/자식 노드 탐색, Attributes, Computed Styles 필터, CSS Selector/XPath 복사, `window.$0` 콘솔 연동, 실시간 DOM 편집(**숨기기/표시**, **삭제 + Undo**, **복제**, **텍스트/속성/인라인 스타일 편집**, **자식 HTML 추가**).
 - **Network 탭 (`fetch` / `XHR`)**: 옵트인 및 0ms 초기 캡처(`InAppWebViewInspector.createNetworkUserScript()`), WebView별 `enableNetworkMonitoring`, 원탭 Stop/Resume, 런타임 Auto-start, `ERR`/`SLOW` 필터, POSIX **cURL 복사**.
 - **Storage & Cookies 탭**: `localStorage`, `sessionStorage`, Cookies CRUD — 네이티브 `CookieManager` 연동으로 **`HttpOnly` / `Secure` 쿠키 배지 표시 및 삭제** 지원.
 - **Navigation & Page Info 탭**: 뒤로/앞으로/새로고침, URL 편집 바, 페이지 진단 정보(Title, URL, Ready State, Viewport, DOM Nodes, Load Time, User Agent).
-- **진입 트리거·테마·바텀시트**: 5회 탭 제스처, 플로팅 버튼, `InAppWebViewInspector.showBottomSheet(context)`, Dark / Light / System(`InAppWebViewInspectorTheme.of(context)`) 테마, 8개 언어 + `fromPlatformLocale()`.
+- **진입 트리거·반응형 설정·테마·바텀시트**: 5회 탭 제스처, 플로팅 버튼, `InAppWebViewInspector.showBottomSheet(context)`, 로그·WebView 초기화 없는 실시간 `setTheme` / `setLocalizations` / `updateConfig`, Dark / Light / System(`InAppWebViewInspectorTheme.of(context)`) 테마, 8개 언어 + `fromPlatformLocale()`.
 
 ### 🚀 **제로 셋업 자동 UI 주입**
 - **수동 위젯 배치 불필요**: `show()` 호출 시 Inspector UI가 자동으로 오버레이로 주입됩니다
@@ -77,7 +78,7 @@
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^1.2.0
+  inappwebview_inspector: ^2.0.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -411,19 +412,19 @@ if (kDebugMode) {
 <table>
   <tr>
     <td align="center"><img src="screenshots/ios_console_dark.png" width="210" alt="Console 탭 (Dark)"><br><sub><b>Console (Dark)</b><br>JSON Tree · INFO/ERR 필터 · 플로팅 버튼</sub></td>
+    <td align="center"><img src="screenshots/ios_elements_dark.png" width="210" alt="Elements 탭"><br><sub><b>Elements</b><br>DOM 피커 · Box Model · 라이브 DOM 편집 · $0</sub></td>
     <td align="center"><img src="screenshots/ios_network_dark.png" width="210" alt="Network 탭"><br><sub><b>Network</b><br>Live / Stop / Auto-start · SLOW · cURL</sub></td>
-    <td align="center"><img src="screenshots/ios_storage_dark.png" width="210" alt="Storage & Cookies 탭"><br><sub><b>Storage &amp; Cookies</b><br>localStorage JSON · 네이티브 CookieManager</sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="screenshots/ios_storage_dark.png" width="210" alt="Storage & Cookies 탭"><br><sub><b>Storage &amp; Cookies</b><br>localStorage JSON · 네이티브 CookieManager</sub></td>
     <td align="center"><img src="screenshots/ios_info_dark.png" width="210" alt="Navigation & Page Info 탭"><br><sub><b>Navigation &amp; Page Info</b><br>URL 바 · Viewport / DOM / 로드 시간</sub></td>
     <td align="center"><img src="screenshots/ios_console_light.png" width="210" alt="Light 테마"><br><sub><b>Light 테마</b><br>고대비 라이트 / 시스템 테마</sub></td>
-    <td></td>
   </tr>
 </table>
 
 ### 표시된 주요 인터페이스 기능:
 - **🖱️ 드래그 가능한 오버레이 & 플로팅 버튼**: 헤더 전용 드래그로 내부 리스트 스크롤 간섭 제거
-- **🧰 4탭 DevTools 스위트**: Console, Network(`fetch`/`XHR`), Storage & Cookies(`HttpOnly`/`Secure`), Page Info
+- **🧰 5탭 DevTools 스위트**: Console, Elements(DOM 피커 & 라이브 편집), Network(`fetch`/`XHR`), Storage & Cookies(`HttpOnly`/`Secure`), Page Info
 - **🎯 WebView 선택기**: 여러 WebView 간 전환을 위한 드롭다운
 - **🎨 Dark / Light / System 테마**: 즉시 테마 전환 및 8개 언어 지원
 - **📋 실시간 로그**: 타임스탬프가 있는 색상 구분 콘솔 출력

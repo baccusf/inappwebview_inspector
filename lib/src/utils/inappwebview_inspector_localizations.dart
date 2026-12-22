@@ -83,6 +83,26 @@ class InAppWebViewInspectorLocalizations {
   final String autoStartLabel;
   final String autoStartTooltip;
   final String parseLargeJsonLabel;
+  final String tabElements;
+  final String inspectElementTooltip;
+  final String pickElement;
+  final String pickElementBannerText;
+  final String clearHighlightTooltip;
+  final String noElementSelected;
+  final String boxModelTitle;
+  final String attributesTitle;
+  final String computedStylesTitle;
+  final String styleSearchPlaceholder;
+  final String parentNodeLabel;
+  final String childrenNodesLabel;
+  final String useInConsoleLabel;
+  final String hideElement;
+  final String showElement;
+  final String duplicateElement;
+  final String deleteElement;
+  final String undoDelete;
+  final String editText;
+  final String addChildHtml;
 
   const InAppWebViewInspectorLocalizations({
     required this.activeWebView,
@@ -167,6 +187,28 @@ class InAppWebViewInspectorLocalizations {
     this.autoStartTooltip =
         'Auto-start network monitoring on new WebViews & navigation',
     this.parseLargeJsonLabel = 'Parse JSON',
+    this.tabElements = 'Elements',
+    this.inspectElementTooltip = 'Inspect element',
+    this.pickElement = 'Pick Element',
+    this.pickElementBannerText =
+        'Touch & drag on the page to inspect an element',
+    this.clearHighlightTooltip = 'Clear highlight',
+    this.noElementSelected =
+        'Tap "Pick Element" to inspect any HTML element on the page.',
+    this.boxModelTitle = 'Box Model',
+    this.attributesTitle = 'Attributes',
+    this.computedStylesTitle = 'Computed Styles',
+    this.styleSearchPlaceholder = 'Filter styles...',
+    this.parentNodeLabel = 'Parent',
+    this.childrenNodesLabel = 'Children',
+    this.useInConsoleLabel = r'Use $0 in Console',
+    this.hideElement = 'Hide',
+    this.showElement = 'Show',
+    this.duplicateElement = 'Duplicate',
+    this.deleteElement = 'Delete',
+    this.undoDelete = 'Undo',
+    this.editText = 'Edit Text',
+    this.addChildHtml = '+ HTML',
   });
 
   /// Format usage count for display in history list.
@@ -273,6 +315,27 @@ class InAppWebViewInspectorLocalizations {
     autoStartTooltip:
         'Auto-start network monitoring on new WebViews & navigation',
     parseLargeJsonLabel: 'Parse JSON',
+    tabElements: 'Elements',
+    inspectElementTooltip: 'Inspect element',
+    pickElement: 'Pick Element',
+    pickElementBannerText: 'Touch & drag on the page to inspect an element',
+    clearHighlightTooltip: 'Clear highlight',
+    noElementSelected:
+        'Tap "Pick Element" to inspect any HTML element on the page.',
+    boxModelTitle: 'Box Model',
+    attributesTitle: 'Attributes',
+    computedStylesTitle: 'Computed Styles',
+    styleSearchPlaceholder: 'Filter styles...',
+    parentNodeLabel: 'Parent',
+    childrenNodesLabel: 'Children',
+    useInConsoleLabel: r'Use $0 in Console',
+    hideElement: 'Hide',
+    showElement: 'Show',
+    duplicateElement: 'Duplicate',
+    deleteElement: 'Delete',
+    undoDelete: 'Undo',
+    editText: 'Edit Text',
+    addChildHtml: '+ HTML',
   );
 
   /// Korean localization
@@ -359,6 +422,26 @@ class InAppWebViewInspectorLocalizations {
     autoStartLabel: '자동 시작',
     autoStartTooltip: '새 웹뷰 및 페이지 이동 시 네트워크 모니터링 자동 시작',
     parseLargeJsonLabel: 'JSON 펼치기',
+    tabElements: '요소',
+    inspectElementTooltip: '요소 선택',
+    pickElement: '요소 선택',
+    pickElementBannerText: '페이지에서 요소를 터치·드래그해 선택하세요',
+    clearHighlightTooltip: '하이라이트 지우기',
+    noElementSelected: '"요소 선택"을 눌러 페이지의 HTML 요소를 검사하세요.',
+    boxModelTitle: '박스 모델',
+    attributesTitle: '속성',
+    computedStylesTitle: '계산된 스타일',
+    styleSearchPlaceholder: '스타일 필터...',
+    parentNodeLabel: '부모',
+    childrenNodesLabel: '자식',
+    useInConsoleLabel: r'콘솔에서 $0 사용',
+    hideElement: '숨기기',
+    showElement: '보이기',
+    duplicateElement: '복제',
+    deleteElement: '삭제',
+    undoDelete: '되돌리기',
+    editText: '텍스트 수정',
+    addChildHtml: '+ HTML',
   );
 
   /// Japanese localization
@@ -445,6 +528,26 @@ class InAppWebViewInspectorLocalizations {
     autoStartLabel: '自動開始',
     autoStartTooltip: '新しいWebViewやページ遷移時にネットワーク監視を自動開始',
     parseLargeJsonLabel: 'JSONを展開',
+    tabElements: '要素',
+    inspectElementTooltip: '要素を選択',
+    pickElement: '要素を選択',
+    pickElementBannerText: 'ページ上の要素をタッチ＆ドラッグで選択',
+    clearHighlightTooltip: 'ハイライトを消去',
+    noElementSelected: '「要素を選択」をタップしてページ上のHTML要素を検査します。',
+    boxModelTitle: 'ボックスモデル',
+    attributesTitle: '属性',
+    computedStylesTitle: '計算済みスタイル',
+    styleSearchPlaceholder: 'スタイルを絞り込み...',
+    parentNodeLabel: '親',
+    childrenNodesLabel: '子要素',
+    useInConsoleLabel: r'コンソールで $0 を使う',
+    hideElement: '非表示',
+    showElement: '表示',
+    duplicateElement: '複製',
+    deleteElement: '削除',
+    undoDelete: '元に戻す',
+    editText: 'テキスト編集',
+    addChildHtml: '+ HTML',
   );
 
   /// Spanish localization
@@ -532,6 +635,27 @@ class InAppWebViewInspectorLocalizations {
     autoStartTooltip:
         'Iniciar monitoreo automáticamente en nuevas WebViews y navegaciones',
     parseLargeJsonLabel: 'Analizar JSON',
+    tabElements: 'Elementos',
+    inspectElementTooltip: 'Inspeccionar elemento',
+    pickElement: 'Elegir elemento',
+    pickElementBannerText: 'Toca y arrastra en la página para inspeccionar',
+    clearHighlightTooltip: 'Quitar resaltado',
+    noElementSelected:
+        'Toca "Elegir elemento" para inspeccionar cualquier elemento HTML.',
+    boxModelTitle: 'Modelo de caja',
+    attributesTitle: 'Atributos',
+    computedStylesTitle: 'Estilos calculados',
+    styleSearchPlaceholder: 'Filtrar estilos...',
+    parentNodeLabel: 'Padre',
+    childrenNodesLabel: 'Hijos',
+    useInConsoleLabel: r'Usar $0 en Consola',
+    hideElement: 'Ocultar',
+    showElement: 'Mostrar',
+    duplicateElement: 'Duplicar',
+    deleteElement: 'Eliminar',
+    undoDelete: 'Deshacer',
+    editText: 'Editar texto',
+    addChildHtml: '+ HTML',
   );
 
   /// French localization
@@ -619,6 +743,27 @@ class InAppWebViewInspectorLocalizations {
     autoStartTooltip:
         'Démarrer automatiquement la surveillance sur les nouvelles WebViews',
     parseLargeJsonLabel: 'Analyser JSON',
+    tabElements: 'Éléments',
+    inspectElementTooltip: 'Inspecter un élément',
+    pickElement: 'Choisir un élément',
+    pickElementBannerText: 'Touchez et glissez sur la page pour inspecter',
+    clearHighlightTooltip: 'Effacer la surbrillance',
+    noElementSelected:
+        'Appuyez sur « Choisir un élément » pour inspecter un élément HTML.',
+    boxModelTitle: 'Modèle de boîte',
+    attributesTitle: 'Attributs',
+    computedStylesTitle: 'Styles calculés',
+    styleSearchPlaceholder: 'Filtrer les styles...',
+    parentNodeLabel: 'Parent',
+    childrenNodesLabel: 'Enfants',
+    useInConsoleLabel: r'Utiliser $0 en Console',
+    hideElement: 'Masquer',
+    showElement: 'Afficher',
+    duplicateElement: 'Dupliquer',
+    deleteElement: 'Supprimer',
+    undoDelete: 'Annuler',
+    editText: 'Modifier le texte',
+    addChildHtml: '+ HTML',
   );
 
   /// German localization
@@ -706,6 +851,27 @@ class InAppWebViewInspectorLocalizations {
     autoStartTooltip:
         'Netzwerküberwachung bei neuen WebViews & Navigation automatisch starten',
     parseLargeJsonLabel: 'JSON parsen',
+    tabElements: 'Elemente',
+    inspectElementTooltip: 'Element untersuchen',
+    pickElement: 'Element wählen',
+    pickElementBannerText: 'Auf der Seite tippen & ziehen zum Prüfen',
+    clearHighlightTooltip: 'Markierung entfernen',
+    noElementSelected:
+        'Tippe auf „Element wählen“, um ein HTML-Element zu prüfen.',
+    boxModelTitle: 'Box-Modell',
+    attributesTitle: 'Attribute',
+    computedStylesTitle: 'Berechnete Stile',
+    styleSearchPlaceholder: 'Stile filtern...',
+    parentNodeLabel: 'Eltern',
+    childrenNodesLabel: 'Kinder',
+    useInConsoleLabel: r'$0 in Konsole nutzen',
+    hideElement: 'Ausblenden',
+    showElement: 'Einblenden',
+    duplicateElement: 'Duplizieren',
+    deleteElement: 'Löschen',
+    undoDelete: 'Rückgängig',
+    editText: 'Text bearbeiten',
+    addChildHtml: '+ HTML',
   );
 
   /// Chinese Simplified localization
@@ -791,6 +957,26 @@ class InAppWebViewInspectorLocalizations {
     autoStartLabel: '自动开启',
     autoStartTooltip: '新建 WebView 和页面跳转时自动开启网络监控',
     parseLargeJsonLabel: '解析 JSON',
+    tabElements: '元素',
+    inspectElementTooltip: '检查元素',
+    pickElement: '选择元素',
+    pickElementBannerText: '在页面上触摸并拖动以检查元素',
+    clearHighlightTooltip: '清除高亮',
+    noElementSelected: '点击“选择元素”以检查页面上的任意 HTML 元素。',
+    boxModelTitle: '盒模型',
+    attributesTitle: '属性',
+    computedStylesTitle: '计算样式',
+    styleSearchPlaceholder: '过滤样式...',
+    parentNodeLabel: '父级',
+    childrenNodesLabel: '子元素',
+    useInConsoleLabel: r'在控制台使用 $0',
+    hideElement: '隐藏',
+    showElement: '显示',
+    duplicateElement: '复制',
+    deleteElement: '删除',
+    undoDelete: '撤销',
+    editText: '编辑文本',
+    addChildHtml: '+ HTML',
   );
 
   /// Portuguese localization
@@ -878,6 +1064,27 @@ class InAppWebViewInspectorLocalizations {
     autoStartTooltip:
         'Iniciar monitoramento automaticamente em novas WebViews e navegações',
     parseLargeJsonLabel: 'Analisar JSON',
+    tabElements: 'Elementos',
+    inspectElementTooltip: 'Inspecionar elemento',
+    pickElement: 'Escolher elemento',
+    pickElementBannerText: 'Toque e arraste na página para inspecionar',
+    clearHighlightTooltip: 'Limpar destaque',
+    noElementSelected:
+        'Toque em "Escolher elemento" para inspecionar qualquer elemento HTML.',
+    boxModelTitle: 'Modelo de caixa',
+    attributesTitle: 'Atributos',
+    computedStylesTitle: 'Estilos computados',
+    styleSearchPlaceholder: 'Filtrar estilos...',
+    parentNodeLabel: 'Pai',
+    childrenNodesLabel: 'Filhos',
+    useInConsoleLabel: r'Usar $0 no Console',
+    hideElement: 'Ocultar',
+    showElement: 'Mostrar',
+    duplicateElement: 'Duplicar',
+    deleteElement: 'Excluir',
+    undoDelete: 'Desfazer',
+    editText: 'Editar texto',
+    addChildHtml: '+ HTML',
   );
 
   /// Supported language codes mapped to their built-in localization presets.

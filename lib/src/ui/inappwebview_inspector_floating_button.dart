@@ -42,10 +42,12 @@ class _InAppWebViewInspectorFloatingButtonState
   bool _isDragging = false;
   int _consoleErrorCount = 0;
   int _networkErrorCount = 0;
+  InAppWebViewInspectorConfig? _config;
 
   StreamSubscription<List<InAppWebViewInspectorConsoleMessage>>?
       _consoleLogsSub;
   StreamSubscription<List<InAppWebViewInspectorNetworkLog>>? _networkLogsSub;
+  StreamSubscription<InAppWebViewInspectorConfig>? _configSub;
 
   InAppWebViewInspectorInterface? get _resolvedInspector {
     if (widget.inspector != null) {
@@ -61,11 +63,15 @@ class _InAppWebViewInspectorFloatingButtonState
     if (widget.theme != null) {
       return widget.theme!;
     }
-    return _resolvedInspector?.config.theme ?? InAppWebViewInspectorTheme.dark;
+    return _config?.theme ??
+        _resolvedInspector?.config.theme ??
+        InAppWebViewInspectorTheme.dark;
   }
 
   InAppWebViewInspectorOverlayWrapper? get _overlayWrapper =>
-      widget.overlayWrapper ?? _resolvedInspector?.config.overlayWrapper;
+      widget.overlayWrapper ??
+      _config?.overlayWrapper ??
+      _resolvedInspector?.config.overlayWrapper;
 
   @override
   void initState() {
@@ -81,6 +87,7 @@ class _InAppWebViewInspectorFloatingButtonState
 
     _consoleErrorCount = _countConsoleErrors(inspector.consoleLogs);
     _networkErrorCount = _countNetworkErrors(inspector.networkLogs);
+    _config = inspector.config;
 
     _consoleLogsSub = inspector.consoleLogsStream.listen((logs) {
       if (mounted) {
@@ -94,6 +101,14 @@ class _InAppWebViewInspectorFloatingButtonState
       if (mounted) {
         setState(() {
           _networkErrorCount = _countNetworkErrors(logs);
+        });
+      }
+    });
+
+    _configSub = inspector.configStream.listen((config) {
+      if (mounted) {
+        setState(() {
+          _config = config;
         });
       }
     });
@@ -160,6 +175,7 @@ class _InAppWebViewInspectorFloatingButtonState
   void dispose() {
     _consoleLogsSub?.cancel();
     _networkLogsSub?.cancel();
+    _configSub?.cancel();
     super.dispose();
   }
 

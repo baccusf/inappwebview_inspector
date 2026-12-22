@@ -11,6 +11,7 @@ import 'inappwebview_inspector_localization_wrapper.dart';
 import 'inappwebview_inspector_minimal_view.dart';
 import 'inappwebview_inspector_overlay_manager.dart';
 import 'inappwebview_inspector_panel.dart';
+import 'inappwebview_inspector_pick_banner.dart';
 import 'inappwebview_inspector_pointer_barrier.dart';
 import 'inappwebview_inspector_theme.dart';
 
@@ -106,8 +107,11 @@ class _InAppWebViewInspectorWidgetState
   StreamSubscription<bool>? _visibilitySubscription;
   StreamSubscription<Map<String, InAppWebViewInspectorInstance>>?
       _webViewsSubscription;
+  StreamSubscription<bool>? _elementPickerActiveSubscription;
+  StreamSubscription<InAppWebViewInspectorConfig>? _configSubscription;
 
   bool _isInspectorVisible = false;
+  bool _isElementPickerActive = false;
   int _errorCount = 0;
   bool _hasActiveWebViews = false;
   bool _isManualWidget = false;
@@ -128,6 +132,14 @@ class _InAppWebViewInspectorWidgetState
     }
     _initializeInspector();
     _subscribeToStreams();
+  }
+
+  @override
+  void didUpdateWidget(covariant InAppWebViewInspectorWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.config != widget.config) {
+      _config = widget.config ?? _inspector.config;
+    }
   }
 
   @override
@@ -191,7 +203,38 @@ class _InAppWebViewInspectorWidgetState
       }
     });
 
+    _elementPickerActiveSubscription =
+        _inspector.isElementPickerActiveStream.listen((active) {
+      if (!mounted) {
+        return;
+      }
+      final wasActive = _isElementPickerActive;
+      setState(() {
+        _isElementPickerActive = active;
+        if (wasActive &&
+            !active &&
+            _inspector.selectedElement != null &&
+            _sizeMode == InAppWebViewInspectorSizeMode.minimal) {
+          _sizeMode = _previousSizeMode;
+        }
+      });
+      if (wasActive && !active && _inspector.selectedElement != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _panelKey.currentState?.selectTab(InAppWebViewInspectorTab.elements);
+        });
+      }
+    });
+
+    _configSubscription = _inspector.configStream.listen((config) {
+      if (mounted && widget.config == null) {
+        setState(() {
+          _config = config;
+        });
+      }
+    });
+
     _isInspectorVisible = _inspector.isInspectorVisible;
+    _isElementPickerActive = _inspector.isElementPickerActive;
     _errorCount = _inspector.consoleLogs
         .where((log) => log.level == ConsoleMessageLevel.ERROR)
         .length;
@@ -237,6 +280,8 @@ class _InAppWebViewInspectorWidgetState
     _consoleLogsSubscription?.cancel();
     _visibilitySubscription?.cancel();
     _webViewsSubscription?.cancel();
+    _elementPickerActiveSubscription?.cancel();
+    _configSubscription?.cancel();
     super.dispose();
   }
 
@@ -285,6 +330,19 @@ class _InAppWebViewInspectorWidgetState
                   });
                 }
               });
+            }
+
+            if (_isElementPickerActive) {
+              return InAppWebViewInspectorPickBanner(
+                localizations: _config.localizations,
+                theme: theme,
+                overlayWrapper: _overlayWrapper,
+                onCancel: () {
+                  unawaited(
+                    _inspector.stopElementPicker(clearHighlight: true),
+                  );
+                },
+              );
             }
 
             if (_sizeMode == InAppWebViewInspectorSizeMode.minimal) {
@@ -400,6 +458,18 @@ class _InAppWebViewInspectorWidgetState
                                       InAppWebViewInspectorSizeMode.maximized,
                                     ),
                                     onClose: _inspector.hideInspector,
+                                    isElementPickerActive:
+                                        _isElementPickerActive,
+                                    onInspectElement: _hasActiveWebViews
+                                        ? () {
+                                            _panelKey.currentState
+                                                ?.dismissPopups();
+                                            FocusScope.of(context).unfocus();
+                                            unawaited(
+                                              _inspector.startElementPicker(),
+                                            );
+                                          }
+                                        : null,
                                   ),
                                 ),
                                 Expanded(

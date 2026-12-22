@@ -3,6 +3,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import '../core/inappwebview_inspector_element_info.dart';
 import '../core/inappwebview_inspector_factory.dart';
 import '../core/inappwebview_inspector_interface.dart';
 import '../core/inappwebview_inspector_network_log.dart';
@@ -12,6 +13,7 @@ import '../utils/inappwebview_inspector_constants.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 import 'inappwebview_inspector_console_input.dart';
 import 'inappwebview_inspector_console_output.dart';
+import 'inappwebview_inspector_elements_tab.dart';
 import 'inappwebview_inspector_focus_controller.dart';
 import 'inappwebview_inspector_history_popup.dart';
 import 'inappwebview_inspector_info_tab.dart';
@@ -23,7 +25,7 @@ import 'inappwebview_inspector_theme.dart';
 import 'inappwebview_inspector_webview_selector.dart';
 
 /// Available DevTools tabs inside [InAppWebViewInspectorPanel].
-enum InAppWebViewInspectorTab { console, network, storage, info }
+enum InAppWebViewInspectorTab { console, elements, network, storage, info }
 
 /// Embeddable WebView Inspector panel containing the WebView selector,
 /// DevTools tab bar (`Console`, `Storage`, `Info`), JavaScript console,
@@ -114,7 +116,7 @@ class InAppWebViewInspectorPanel extends StatefulWidget {
                 child: InAppWebViewInspectorPanel(
                   inspector: inspector,
                   config: config,
-                  theme: effectiveTheme,
+                  theme: theme,
                   initialTab: initialTab,
                 ),
               ),
@@ -155,10 +157,16 @@ class InAppWebViewInspectorPanelState
   StreamSubscription<String>? _activeWebViewSubscription;
   StreamSubscription<Map<String, InAppWebViewInspectorInstance>>?
       _webViewsSubscription;
+  StreamSubscription<bool>? _elementPickerActiveSubscription;
+  StreamSubscription<InAppWebViewInspectorElementInfo?>?
+      _selectedElementSubscription;
+  StreamSubscription<InAppWebViewInspectorConfig>? _configSubscription;
 
   List<InAppWebViewInspectorConsoleMessage> _consoleLogs = [];
   List<InAppWebViewInspectorNetworkLog> _networkLogs = [];
   bool _isNetworkAutoStartEnabled = false;
+  bool _isElementPickerActive = false;
+  InAppWebViewInspectorElementInfo? _selectedElement;
   String _activeWebViewId = '';
   Map<String, InAppWebViewInspectorInstance> _webViews = {};
 
@@ -256,11 +264,50 @@ class InAppWebViewInspectorPanelState
       }
     });
 
+    _elementPickerActiveSubscription =
+        _inspector.isElementPickerActiveStream.listen((active) {
+      if (mounted) {
+        setState(() {
+          _isElementPickerActive = active;
+        });
+      }
+    });
+
+    _selectedElementSubscription =
+        _inspector.selectedElementStream.listen((element) {
+      if (mounted) {
+        setState(() {
+          _selectedElement = element;
+          if (element != null &&
+              _activeTab != InAppWebViewInspectorTab.elements) {
+            _activeTab = InAppWebViewInspectorTab.elements;
+            _isHistoryPopupOpen = false;
+            _isDropdownOpen = false;
+          }
+        });
+      }
+    });
+
+    _configSubscription = _inspector.configStream.listen((config) {
+      if (mounted && widget.config == null) {
+        setState(() {
+          _config = config;
+        });
+      }
+    });
+
     _consoleLogs = _inspector.consoleLogs;
     _networkLogs = _inspector.networkLogs;
     _isNetworkAutoStartEnabled = _inspector.isNetworkAutoStartEnabled;
+    _isElementPickerActive = _inspector.isElementPickerActive;
+    _selectedElement = _inspector.selectedElement;
     _activeWebViewId = _inspector.activeWebViewId;
     _webViews = _inspector.webViews;
+  }
+
+  /// Programmatically switches the active DevTools tab.
+  void selectTab(InAppWebViewInspectorTab tab) {
+    _selectTab(tab);
   }
 
   void _initializeScriptHistory() {
@@ -470,6 +517,9 @@ class InAppWebViewInspectorPanelState
     _networkAutoStartSubscription?.cancel();
     _activeWebViewSubscription?.cancel();
     _webViewsSubscription?.cancel();
+    _elementPickerActiveSubscription?.cancel();
+    _selectedElementSubscription?.cancel();
+    _configSubscription?.cancel();
     _focusController?.dispose();
     _historyController?.dispose();
     super.dispose();
@@ -551,6 +601,13 @@ class InAppWebViewInspectorPanelState
           ),
           const SizedBox(width: 2),
           _buildTabItem(
+            tab: InAppWebViewInspectorTab.elements,
+            icon: Icons.ads_click,
+            label: _localizations.tabElements,
+            theme: theme,
+          ),
+          const SizedBox(width: 2),
+          _buildTabItem(
             tab: InAppWebViewInspectorTab.network,
             icon: Icons.swap_horiz,
             label: _localizations.tabNetwork,
@@ -591,6 +648,7 @@ class InAppWebViewInspectorPanelState
       child: GestureDetector(
         onTap: () => _selectTab(tab),
         child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 1.5),
           decoration: BoxDecoration(
             color: isSelected ? theme.surfaceElevated : Colors.transparent,
             borderRadius: BorderRadius.circular(5),
@@ -607,17 +665,17 @@ class InAppWebViewInspectorPanelState
               children: [
                 Icon(
                   icon,
-                  size: 12.5,
+                  size: 10.5,
                   color: isSelected ? theme.accent : theme.textSecondary,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 2),
                 Flexible(
                   child: Text(
                     label,
                     style: TextStyle(
                       color:
                           isSelected ? theme.textPrimary : theme.textSecondary,
-                      fontSize: 10.5,
+                      fontSize: 9.0,
                       fontWeight:
                           isSelected ? FontWeight.w600 : FontWeight.w500,
                     ),
@@ -626,10 +684,10 @@ class InAppWebViewInspectorPanelState
                   ),
                 ),
                 if (badgeCount > 0) ...[
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2.5),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
+                      horizontal: 3.5,
                       vertical: 0.5,
                     ),
                     decoration: BoxDecoration(
@@ -642,7 +700,7 @@ class InAppWebViewInspectorPanelState
                       badgeCount > 99 ? '99+' : '$badgeCount',
                       style: TextStyle(
                         color: badgeColor ?? theme.errorColor,
-                        fontSize: 8.5,
+                        fontSize: 8,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -683,6 +741,65 @@ class InAppWebViewInspectorPanelState
             consoleLogs: _consoleLogs,
             scrollController: _consoleScrollController,
             onClear: _inspector.clearConsoleLogs,
+            localizations: _localizations,
+            theme: theme,
+          ),
+        ];
+      case InAppWebViewInspectorTab.elements:
+        return [
+          InAppWebViewInspectorElementsTab(
+            activeWebView: _activeWebView,
+            selectedElement: _selectedElement,
+            isPickerActive: _isElementPickerActive,
+            onStartPicker: () {
+              unawaited(_inspector.startElementPicker());
+            },
+            onClearHighlight: () {
+              unawaited(_inspector.clearElementHighlight());
+            },
+            onNavigateNode: (direction, {childIndex}) {
+              unawaited(
+                _inspector.selectRelativeElement(
+                  direction,
+                  childIndex: childIndex,
+                ),
+              );
+            },
+            onUseInConsole: () {
+              _selectTab(InAppWebViewInspectorTab.console);
+              _scriptController.text = r'$0';
+              _scriptController.selection = TextSelection.fromPosition(
+                TextPosition(offset: _scriptController.text.length),
+              );
+              _scriptFocusNode.requestFocus();
+            },
+            onToggleVisibility: () {
+              unawaited(_inspector.toggleSelectedElementVisibility());
+            },
+            onDeleteElement: () {
+              unawaited(_inspector.deleteSelectedElement());
+            },
+            onUndoDelete: () {
+              unawaited(_inspector.undoElementDelete());
+            },
+            onDuplicateElement: () {
+              unawaited(_inspector.duplicateSelectedElement());
+            },
+            onSetText: (text) {
+              unawaited(_inspector.setSelectedElementText(text));
+            },
+            onSetAttribute: (name, value) {
+              unawaited(_inspector.setSelectedElementAttribute(name, value));
+            },
+            onRemoveAttribute: (name) {
+              unawaited(_inspector.removeSelectedElementAttribute(name));
+            },
+            onSetStyle: (property, value) {
+              unawaited(_inspector.setSelectedElementStyle(property, value));
+            },
+            onInsertChildHtml: (html) {
+              unawaited(_inspector.insertChildHtmlIntoSelectedElement(html));
+            },
             localizations: _localizations,
             theme: theme,
           ),

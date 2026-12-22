@@ -82,58 +82,12 @@ class _DemoHomePageState extends State<DemoHomePage> {
     });
     if (!InAppWebViewInspector.isInitialized) return;
 
-    final wasVisible = InAppWebViewInspector.isVisible;
-    final wasFloatingVisible = InAppWebViewInspector.isFloatingButtonVisible;
-    final existingLogs = InAppWebViewInspector.instance.consoleLogs;
-    final existingNetLogs = InAppWebViewInspector.instance.networkLogs;
-    final existingWebViews = Map<String, InAppWebViewInspectorInstance>.from(
-      InAppWebViewInspector.instance.webViews,
+    InAppWebViewInspector.updateConfig(
+      InAppWebViewInspector.instance.config.copyWith(
+        theme: _resolveTheme(context),
+        localizations: _resolveLocalizations(),
+      ),
     );
-    final activeId = InAppWebViewInspector.instance.activeWebViewId;
-    final wasAutoStart = InAppWebViewInspector.isNetworkAutoStartEnabled;
-    final monitoredIds = <String>{
-      for (final id in existingWebViews.keys)
-        if (InAppWebViewInspector.instance.isNetworkMonitoringEnabledFor(id))
-          id,
-    };
-    final theme = _resolveTheme(context);
-
-    if (wasFloatingVisible) {
-      InAppWebViewInspector.hideFloatingButton();
-    }
-
-    InAppWebViewInspector.initializeDevelopment(
-      enableScriptHistory: true,
-      maxScriptHistoryCount: 25,
-      enableNetworkMonitoring: wasAutoStart,
-      localizations: _resolveLocalizations(),
-      theme: theme,
-    );
-
-    for (final entry in existingWebViews.entries) {
-      entry.value.controller.registerInspector(
-        id: entry.key,
-        url: entry.value.url,
-        enableNetworkMonitoring: monitoredIds.contains(entry.key),
-      );
-    }
-    if (activeId.isNotEmpty && existingWebViews.containsKey(activeId)) {
-      InAppWebViewInspector.instance.setActiveWebView(activeId);
-    }
-    if (existingLogs.isNotEmpty) {
-      InAppWebViewInspector.addCustomConsoleLogs(
-        existingLogs.reversed.toList(),
-      );
-    }
-    for (final netLog in existingNetLogs.reversed) {
-      InAppWebViewInspector.instance.addNetworkLog(netLog);
-    }
-    if (wasVisible) {
-      InAppWebViewInspector.show();
-    }
-    if (wasFloatingVisible) {
-      InAppWebViewInspector.showFloatingButton(theme: theme);
-    }
   }
 
   void _push(Widget page) {
@@ -165,6 +119,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
             'Explore each DevTools feature independently:\n\n'
             '• Single & Multiple WebViews\n'
             '• Real-time Console Logging & JSON Tree (>10KB lazy parse)\n'
+            '• Interactive Element Picker, Box Model, Shadow DOM & Live DOM Editing\n'
             '• JavaScript Execution & Script History\n'
             '• 0ms & Opt-in Network Monitor (fetch/XHR, Stop, Auto-start, cURL)\n'
             '• Storage & Native CookieManager (HttpOnly / Secure badges)\n'
@@ -251,6 +206,12 @@ class _DemoHomePageState extends State<DemoHomePage> {
             title: 'ADVANCED FEATURES',
             items: [
               _DemoMenuItem(
+                icon: Icons.ads_click,
+                title: 'Element Inspector Lab',
+                subtitle: 'Tap-to-inspect DOM, Box Model, Shadow DOM & \$0',
+                onTap: () => _push(const ElementInspectorLabPage()),
+              ),
+              _DemoMenuItem(
                 icon: Icons.http,
                 title: 'Network & Storage Lab',
                 subtitle: 'fetch/XHR capture, localStorage & HttpOnly cookies',
@@ -316,10 +277,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
                 showChevron: false,
                 onTap: () {
                   if (_ensureInspectorReady()) {
-                    InAppWebViewInspector.showBottomSheet(
-                      context,
-                      theme: _resolveTheme(context),
-                    );
+                    InAppWebViewInspector.showBottomSheet(context);
                   }
                 },
               ),
@@ -333,9 +291,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
                   if (InAppWebViewInspector.isFloatingButtonVisible) {
                     InAppWebViewInspector.hideFloatingButton();
                   } else {
-                    InAppWebViewInspector.showFloatingButton(
-                      theme: _resolveTheme(context),
-                    );
+                    InAppWebViewInspector.showFloatingButton();
                   }
                 },
               ),

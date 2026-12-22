@@ -1,6 +1,6 @@
 name: inappwebview_inspector
-description: "Modern Flutter WebView DevTools for flutter_inappwebview: console, JSON tree viewer, opt-in network monitor, storage & cookies editor, and embeddable panel."
-version: 1.2.0
+description: "Modern Flutter WebView DevTools for flutter_inappwebview: console, interactive DOM element picker & live editor, network monitor, storage & cookies, and embeddable panel."
+version: 2.0.0
 homepage: https://github.com/baccusf/inappwebview_inspector
 repository: https://github.com/baccusf/inappwebview_inspector
 issue_tracker: https://github.com/baccusf/inappwebview_inspector/issues

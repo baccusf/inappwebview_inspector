@@ -18,6 +18,8 @@ class InAppWebViewInspectorHeaderWidget extends StatelessWidget {
   final VoidCallback onMedium;
   final VoidCallback onMaximize;
   final VoidCallback onClose;
+  final VoidCallback? onInspectElement;
+  final bool isElementPickerActive;
   final InAppWebViewInspectorLocalizations localizations;
   final InAppWebViewInspectorTheme theme;
 
@@ -28,6 +30,8 @@ class InAppWebViewInspectorHeaderWidget extends StatelessWidget {
     required this.onMedium,
     required this.onMaximize,
     required this.onClose,
+    this.onInspectElement,
+    this.isElementPickerActive = false,
     this.localizations = InAppWebViewInspectorLocalizations.english,
     this.theme = InAppWebViewInspectorTheme.dark,
   });
@@ -85,6 +89,15 @@ class InAppWebViewInspectorHeaderWidget extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (onInspectElement != null) ...[
+                _buildHeaderButton(
+                  onPressed: onInspectElement!,
+                  icon: Icons.ads_click,
+                  isActive: isElementPickerActive,
+                  tooltip: localizations.inspectElementTooltip,
+                ),
+                const SizedBox(width: 2),
+              ],
               _buildHeaderButton(
                 onPressed: onMinimize,
                 icon: Icons.minimize,

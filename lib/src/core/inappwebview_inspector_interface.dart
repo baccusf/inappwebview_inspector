@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'inappwebview_inspector_element_info.dart';
 import 'inappwebview_inspector_network_log.dart';
 import '../ui/inappwebview_inspector_pointer_barrier.dart';
 import '../ui/inappwebview_inspector_theme.dart';
@@ -77,6 +78,68 @@ abstract class InAppWebViewInspectorInterface {
   /// Updates the runtime auto-start setting for WebView network monitoring.
   void setNetworkAutoStart(bool enabled);
 
+  /// Whether interactive HTML element pick mode is currently active.
+  bool get isElementPickerActive;
+
+  /// Most recently selected DOM element snapshot, if any.
+  InAppWebViewInspectorElementInfo? get selectedElement;
+
+  /// Starts interactive HTML element pick mode on [webViewId] (or active WebView).
+  Future<bool> startElementPicker({String? webViewId});
+
+  /// Stops interactive HTML element pick mode.
+  Future<bool> stopElementPicker({bool clearHighlight = false});
+
+  /// Removes the Box Model highlight overlay from the active WebView.
+  Future<bool> clearElementHighlight();
+
+  /// Navigates from the currently selected element (`window.$0`) to its
+  /// parent, sibling, or child node and updates the highlight overlay.
+  Future<InAppWebViewInspectorElementInfo?> selectRelativeElement(
+    InAppWebViewInspectorElementDirection direction, {
+    int? childIndex,
+  });
+
+  /// Toggles visibility (`display: none` vs original `display`) on the
+  /// currently selected element (`window.$0`).
+  Future<InAppWebViewInspectorElementInfo?> toggleSelectedElementVisibility();
+
+  /// Removes the currently selected element (`window.$0`) with 1-level undo
+  /// support and selects its parent node.
+  Future<InAppWebViewInspectorElementInfo?> deleteSelectedElement();
+
+  /// Restores the most recently deleted element to its original DOM position.
+  Future<InAppWebViewInspectorElementInfo?> undoElementDelete();
+
+  /// Duplicates the currently selected element (`window.$0`) right after itself.
+  Future<InAppWebViewInspectorElementInfo?> duplicateSelectedElement();
+
+  /// Updates `textContent` of the currently selected element (`window.$0`).
+  Future<InAppWebViewInspectorElementInfo?> setSelectedElementText(String text);
+
+  /// Creates or updates an attribute on the currently selected element.
+  Future<InAppWebViewInspectorElementInfo?> setSelectedElementAttribute(
+    String name,
+    String value,
+  );
+
+  /// Removes an attribute from the currently selected element.
+  Future<InAppWebViewInspectorElementInfo?> removeSelectedElementAttribute(
+    String name,
+  );
+
+  /// Sets (or removes when [value] is empty) an inline CSS style property on
+  /// the currently selected element.
+  Future<InAppWebViewInspectorElementInfo?> setSelectedElementStyle(
+    String property,
+    String value,
+  );
+
+  /// Appends child HTML inside the currently selected element.
+  Future<InAppWebViewInspectorElementInfo?> insertChildHtmlIntoSelectedElement(
+    String html,
+  );
+
   /// Get current console logs
   List<InAppWebViewInspectorConsoleMessage> get consoleLogs;
 
@@ -116,6 +179,13 @@ abstract class InAppWebViewInspectorInterface {
   /// Get inspector configuration
   InAppWebViewInspectorConfig get config;
 
+  /// Updates the active inspector configuration at runtime without losing
+  /// registered WebViews, console/network logs, or selected DOM element state.
+  void updateConfig(InAppWebViewInspectorConfig config);
+
+  /// Reactive stream of configuration updates (theme, localizations, limits, etc.)
+  Stream<InAppWebViewInspectorConfig> get configStream;
+
   /// Reactive stream of console logs
   Stream<List<InAppWebViewInspectorConsoleMessage>> get consoleLogsStream;
 
@@ -136,6 +206,12 @@ abstract class InAppWebViewInspectorInterface {
 
   /// Reactive stream of registered WebViews
   Stream<Map<String, InAppWebViewInspectorInstance>> get webViewsStream;
+
+  /// Reactive stream of whether element pick mode is currently active
+  Stream<bool> get isElementPickerActiveStream;
+
+  /// Reactive stream of the currently selected DOM element snapshot
+  Stream<InAppWebViewInspectorElementInfo?> get selectedElementStream;
 
   /// Dispose resources
   void dispose();
@@ -226,6 +302,52 @@ class InAppWebViewInspectorConfig {
 
   static const InAppWebViewInspectorConfig defaultConfig =
       InAppWebViewInspectorConfig();
+
+  /// Returns a copy of this configuration with the given fields replaced.
+  InAppWebViewInspectorConfig copyWith({
+    int? maxConsoleLogCount,
+    bool? enableAutoResultLogging,
+    bool? enableUnicodeQuoteNormalization,
+    bool? enableBase64ScriptEncoding,
+    bool? debugMode,
+    bool? enableScriptHistory,
+    int? maxScriptHistoryCount,
+    Function(String script, String webViewId)? onScriptExecuted,
+    Function(InAppWebViewInspectorConsoleMessage log)? onConsoleLog,
+    Function(String error, String webViewId)? onError,
+    bool? enableNetworkMonitoring,
+    int? maxNetworkLogCount,
+    Duration? slowRequestThreshold,
+    Function(InAppWebViewInspectorNetworkLog log)? onNetworkLog,
+    InAppWebViewInspectorLocalizations? localizations,
+    InAppWebViewInspectorTheme? theme,
+    InAppWebViewInspectorOverlayWrapper? overlayWrapper,
+  }) {
+    return InAppWebViewInspectorConfig(
+      maxConsoleLogCount: maxConsoleLogCount ?? this.maxConsoleLogCount,
+      enableAutoResultLogging:
+          enableAutoResultLogging ?? this.enableAutoResultLogging,
+      enableUnicodeQuoteNormalization: enableUnicodeQuoteNormalization ??
+          this.enableUnicodeQuoteNormalization,
+      enableBase64ScriptEncoding:
+          enableBase64ScriptEncoding ?? this.enableBase64ScriptEncoding,
+      debugMode: debugMode ?? this.debugMode,
+      enableScriptHistory: enableScriptHistory ?? this.enableScriptHistory,
+      maxScriptHistoryCount:
+          maxScriptHistoryCount ?? this.maxScriptHistoryCount,
+      onScriptExecuted: onScriptExecuted ?? this.onScriptExecuted,
+      onConsoleLog: onConsoleLog ?? this.onConsoleLog,
+      onError: onError ?? this.onError,
+      enableNetworkMonitoring:
+          enableNetworkMonitoring ?? this.enableNetworkMonitoring,
+      maxNetworkLogCount: maxNetworkLogCount ?? this.maxNetworkLogCount,
+      slowRequestThreshold: slowRequestThreshold ?? this.slowRequestThreshold,
+      onNetworkLog: onNetworkLog ?? this.onNetworkLog,
+      localizations: localizations ?? this.localizations,
+      theme: theme ?? this.theme,
+      overlayWrapper: overlayWrapper ?? this.overlayWrapper,
+    );
+  }
 }
 
 /// WebView instance information
