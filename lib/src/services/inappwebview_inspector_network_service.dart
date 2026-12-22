@@ -21,6 +21,20 @@ class InAppWebViewInspectorNetworkService {
   /// Default maximum character length kept for captured request/response bodies.
   static const int defaultMaxBodyLength = 8192;
 
+  /// Creates an `AT_DOCUMENT_START` [UserScript] for passing to
+  /// `InAppWebView(initialUserScripts: UnmodifiableListView([...]))` so
+  /// `fetch`/`XHR` requests fired during the very first page load are buffered
+  /// from 0ms before [InAppWebView.onWebViewCreated] registers the handler.
+  static UserScript createInitialUserScript({
+    int maxBodyLength = defaultMaxBodyLength,
+  }) {
+    return UserScript(
+      groupName: userScriptGroupName,
+      source: buildHookScript(maxBodyLength: maxBodyLength),
+      injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+    );
+  }
+
   /// Installs the JavaScript handler, registers a document-start [UserScript]
   /// so subsequent reloads/navigations capture early `fetch`/`XHR` requests,
   /// and injects (or re-enables) the hook into the currently loaded document.

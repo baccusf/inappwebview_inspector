@@ -13,7 +13,14 @@
 
 ## ✨ 主要機能
 
-### 🚀 **ゼロセットアップ自動UI注入** *(新機能!)*
+### 🧰 **4タブ モダン WebView DevTools スイート** *(v1.0.0 – v1.2.0)*
+- **Console タブ**: リアルタイムログフィルター（`All`, `LOG`, `WARN`, `ERR`, `DBG`, `INFO`, `★ Saved`）、検索、ブックマーク、キャッシュ付き JSON ツリービューア + 10KB 超遅延 `Parse JSON`、一括ログ登録（`addCustomConsoleLogs`）。
+- **Network タブ（`fetch` / `XHR`）**: オプトイン & 0ms 初期キャプチャ（`InAppWebViewInspector.createNetworkUserScript()`）、WebView 個別 `enableNetworkMonitoring`、ワンタップ Stop/Resume、実行時 Auto-start、`ERR`/`SLOW` フィルター、POSIX **cURL コピー**。
+- **Storage & Cookies タブ**: `localStorage`、`sessionStorage`、Cookies の CRUD — ネイティブ `CookieManager` 連携により **`HttpOnly` / `Secure` クッキーのバッジ表示・削除**に対応。
+- **Navigation & Page Info タブ**: 戻る/進む/更新、URL バー、ページ診断カード（Title、URL、Ready State、Viewport、DOM Nodes、Load Time、User Agent）。
+- **トリガー・テーマ・ボトムシート**: 5回タップトリガー、フローティングボタン、`InAppWebViewInspector.showBottomSheet(context)`、Dark / Light / System（`InAppWebViewInspectorTheme.of(context)`）テーマ、8言語 + `fromPlatformLocale()`。
+
+### 🚀 **ゼロセットアップ自動UI注入**
 - **手動ウィジェット配置不要**: `show()`呼び出し時にInspector UIが自動的にオーバーレイとして注入されます
 - **スマートコンテキスト発見**: WidgetsBindingとNavigatorKeyフォールバックによる自動BuildContext発見
 - **開発者制御**: ユーザーがデバッグモード初期化を通じて自動注入の有効化を制御します
@@ -70,7 +77,7 @@
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^1.0.0
+  inappwebview_inspector: ^1.2.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -392,21 +399,24 @@ InAppWebViewInspector.initializeWithConfig(
 
 ## 📸 スクリーンショット
 
-### iOS インスペクターインターフェース
-<img src="screenshots/ios_inspector_demo.png" width="300" alt="iOS WebView Inspector Demo">
-
-*ドラッグ可能なオーバーレイインターフェースを表示するiOSで動作中のインスペクター*
-
-### Android インスペクターインターフェース  
-<img src="screenshots/android_inspector_demo.png" width="300" alt="Android WebView Inspector Demo">
-
-*同じ強力なデバッグ機能を提供するAndroidで動作中のインスペクター*
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/ios_console_dark.png" width="210" alt="Console タブ (Dark)"><br><sub><b>Console (Dark)</b><br>JSON Tree · INFO/ERR フィルター · フローティングボタン</sub></td>
+    <td align="center"><img src="screenshots/ios_network_dark.png" width="210" alt="Network タブ"><br><sub><b>Network</b><br>Live / Stop / Auto-start · SLOW · cURL</sub></td>
+    <td align="center"><img src="screenshots/ios_storage_dark.png" width="210" alt="Storage & Cookies タブ"><br><sub><b>Storage &amp; Cookies</b><br>localStorage JSON · ネイティブ CookieManager</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/ios_info_dark.png" width="210" alt="Navigation & Page Info タブ"><br><sub><b>Navigation &amp; Page Info</b><br>URL バー · Viewport / DOM / 読み込み時間</sub></td>
+    <td align="center"><img src="screenshots/ios_console_light.png" width="210" alt="Light テーマ"><br><sub><b>Light テーマ</b><br>高コントラスト Light / System テーマ</sub></td>
+    <td></td>
+  </tr>
+</table>
 
 ### 表示された主要インターフェース機能:
-- **🖱️ ドラッグ可能オーバーレイ**: 画面上のどこでもインスペクターを移動可能
-- **📱 レスポンシブデザイン**: 異なる画面サイズと方向に適応  
-- **🎯 WebViewセレクター**: 複数のWebView間を切り替えるドロップダウン
-- **⌨️ インタラクティブコンソール**: 履歴ドロップダウン付きJavaScript入力フィールド
+- **🖱️ ドラッグ可能なオーバーレイ & フローティングボタン**: ヘッダー専用ドラッグによりリストスクロールとの競合を解消
+- **🧰 4タブ DevTools スイート**: Console、Network（`fetch`/`XHR`）、Storage & Cookies（`HttpOnly`/`Secure`）、Page Info
+- **🎯 WebView セレクター**: 複数の WebView 間を切り替えるドロップダウン
+- **🎨 Dark / Light / System テーマ**: テーマの即時切り替えと8言語ローカライゼーション
 - **📋 リアルタイムログ**: タイムスタンプ付きの色分けされたコンソール出力
 - **🔄 リサイザブルインターフェース**: コンパクトモードと最大化モード間の切り替え
 
@@ -538,14 +548,17 @@ dependency_overrides:
 - **Dart**: >= 3.6.0
 - **flutter_inappwebview**: >= 6.1.5
 
-> **Android Built-in Kotlin (AGP 9.0+) について**: `inappwebview_inspector` 自体は純粋な Dart パッケージであり、Android Gradle プラグインの競合はありません。AGP 9.0+ / Built-in Kotlin 環境では、`flutter_inappwebview_android` 1.1.x の旧 `proguard-android.txt` エラーを回避するため `flutter_inappwebview: ^6.2.0-beta.3`（または最新の AGP 9 対応バージョン）の使用を推奨します。設定例は [example/android](example/android/) を参照してください。
+> **Android Built-in Kotlin (AGP 9.0+) について**: `inappwebview_inspector` は Android で Dart のみのプラグイン登録（`native_build: false`）を使用しており、Android Gradle プラグインの競合はありません。AGP 9.0+ / Built-in Kotlin 環境では、`flutter_inappwebview_android` 1.1.x の旧 `proguard-android.txt` エラーを回避するため `flutter_inappwebview: ^6.2.0-beta.3`（または最新の AGP 9 対応バージョン）の使用を推奨します。設定例は [example/android](example/android/) を参照してください。
 
 ## 🌐 プラットフォームサポート
 
 | プラットフォーム | ステータス | 備考 |
 |----------------|-----------|------|
-| Android | ✅ 完全サポート | 全機能利用可能 |
-| iOS | ✅ 完全サポート | 全機能利用可能 |
+| Android | ✅ 完全サポート | Dart のみ登録（`native_build: false`）、ネイティブ `CookieManager` 対応 |
+| iOS | ✅ 完全サポート | 内蔵 Swift `UiKitView` ポインターバリア（CocoaPods + SwiftPM 対応） |
+| macOS | ✅ サポート | `flutter_inappwebview` 対応プラットフォームに準拠 |
+| Windows | ✅ サポート | `flutter_inappwebview` 対応プラットフォームに準拠 |
+| Web | ✅ サポート | `dart:js_interop` ベースの内蔵 `HtmlElementView` ポインターバリア |
 
 ## 🤝 コントリビューション
 

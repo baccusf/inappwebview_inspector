@@ -107,6 +107,7 @@ class _InAppWebViewInspectorStorageTabState
     final result = await InAppWebViewInspectorStorageService.fetchEntries(
       activeWebView.controller,
       _selectedType,
+      url: activeWebView.url,
     );
 
     if (!mounted) {
@@ -182,6 +183,7 @@ class _InAppWebViewInspectorStorageTabState
         activeWebView.controller,
         _selectedType,
         _editingOriginalKey!,
+        url: activeWebView.url,
       );
     }
 
@@ -190,6 +192,7 @@ class _InAppWebViewInspectorStorageTabState
       _selectedType,
       key,
       value,
+      url: activeWebView.url,
     );
 
     if (!mounted) {
@@ -207,7 +210,7 @@ class _InAppWebViewInspectorStorageTabState
     await _loadEntries();
   }
 
-  Future<void> _deleteEntry(String key) async {
+  Future<void> _deleteEntry(InAppWebViewInspectorStorageEntry entry) async {
     final activeWebView = widget.activeWebView;
     if (activeWebView == null) {
       return;
@@ -216,7 +219,10 @@ class _InAppWebViewInspectorStorageTabState
     final error = await InAppWebViewInspectorStorageService.removeEntry(
       activeWebView.controller,
       _selectedType,
-      key,
+      entry.key,
+      url: activeWebView.url,
+      domain: entry.domain,
+      path: entry.path,
     );
     if (!mounted) {
       return;
@@ -239,6 +245,7 @@ class _InAppWebViewInspectorStorageTabState
     final error = await InAppWebViewInspectorStorageService.clearAll(
       activeWebView.controller,
       _selectedType,
+      url: activeWebView.url,
     );
     if (!mounted) {
       return;
@@ -265,7 +272,10 @@ class _InAppWebViewInspectorStorageTabState
     }
     return _entries.where((entry) {
       return entry.key.toLowerCase().contains(query) ||
-          entry.value.toLowerCase().contains(query);
+          entry.value.toLowerCase().contains(query) ||
+          (entry.domain?.toLowerCase().contains(query) ?? false) ||
+          (entry.isHttpOnly && 'httponly'.contains(query)) ||
+          (entry.isSecure && 'secure'.contains(query));
     }).toList();
   }
 
@@ -684,16 +694,36 @@ class _InAppWebViewInspectorStorageTabState
           Row(
             children: [
               Expanded(
-                child: Text(
-                  entry.key,
-                  style: TextStyle(
-                    color: theme.jsonKey,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'monospace',
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        entry.key,
+                        style: TextStyle(
+                          color: theme.jsonKey,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'monospace',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (entry.isHttpOnly) ...[
+                      const SizedBox(width: 4),
+                      _buildCookieBadge(
+                        label: 'HttpOnly',
+                        color: theme.warnColor,
+                      ),
+                    ],
+                    if (entry.isSecure) ...[
+                      const SizedBox(width: 4),
+                      _buildCookieBadge(
+                        label: 'Secure',
+                        color: theme.logColor,
+                      ),
+                    ],
+                  ],
                 ),
               ),
               Tooltip(
@@ -719,7 +749,7 @@ class _InAppWebViewInspectorStorageTabState
               Tooltip(
                 message: widget.localizations.deleteTooltip,
                 child: GestureDetector(
-                  onTap: () => _deleteEntry(entry.key),
+                  onTap: () => _deleteEntry(entry),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 3),
                     child: Icon(
@@ -788,6 +818,26 @@ class _InAppWebViewInspectorStorageTabState
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCookieBadge({required String label, required Color color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: color.withValues(alpha: 0.45), width: 0.6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 8.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
         ),
       ),
     );

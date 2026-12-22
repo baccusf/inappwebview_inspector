@@ -162,6 +162,19 @@ class InAppWebViewInspectorTheme {
     opacity: 0.98,
   );
 
+  /// Resolves [dark] or [light] from a platform [Brightness].
+  static InAppWebViewInspectorTheme fromBrightness(Brightness brightness) {
+    return brightness == Brightness.dark ? dark : light;
+  }
+
+  /// Resolves [dark] or [light] dynamically from the ambient [MediaQuery]
+  /// platform brightness of [context] (defaults to [dark] when unavailable).
+  static InAppWebViewInspectorTheme of(BuildContext context) {
+    final brightness =
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.dark;
+    return fromBrightness(brightness);
+  }
+
   /// Returns the semantic color for a [ConsoleMessageLevel].
   Color colorForLevel(ConsoleMessageLevel level) {
     switch (level) {

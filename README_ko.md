@@ -13,7 +13,14 @@
 
 ## ✨ 주요 기능
 
-### 🚀 **제로 셋업 자동 UI 주입** *(새로운 기능!)*
+### 🧰 **4탭 모던 WebView DevTools 스위트** *(v1.0.0 – v1.2.0)*
+- **Console 탭**: 실시간 로그 필터(`All`, `LOG`, `WARN`, `ERR`, `DBG`, `INFO`, `★ Saved`), 검색, 북마크, 캐시 기반 JSON Tree 뷰어 + 10KB 초과 온디맨드 `Parse JSON`, 배치 로그 수집(`addCustomConsoleLogs`).
+- **Network 탭 (`fetch` / `XHR`)**: 옵트인 및 0ms 초기 캡처(`InAppWebViewInspector.createNetworkUserScript()`), WebView별 `enableNetworkMonitoring`, 원탭 Stop/Resume, 런타임 Auto-start, `ERR`/`SLOW` 필터, POSIX **cURL 복사**.
+- **Storage & Cookies 탭**: `localStorage`, `sessionStorage`, Cookies CRUD — 네이티브 `CookieManager` 연동으로 **`HttpOnly` / `Secure` 쿠키 배지 표시 및 삭제** 지원.
+- **Navigation & Page Info 탭**: 뒤로/앞으로/새로고침, URL 편집 바, 페이지 진단 정보(Title, URL, Ready State, Viewport, DOM Nodes, Load Time, User Agent).
+- **진입 트리거·테마·바텀시트**: 5회 탭 제스처, 플로팅 버튼, `InAppWebViewInspector.showBottomSheet(context)`, Dark / Light / System(`InAppWebViewInspectorTheme.of(context)`) 테마, 8개 언어 + `fromPlatformLocale()`.
+
+### 🚀 **제로 셋업 자동 UI 주입**
 - **수동 위젯 배치 불필요**: `show()` 호출 시 Inspector UI가 자동으로 오버레이로 주입됩니다
 - **스마트 컨텍스트 발견**: WidgetsBinding과 NavigatorKey 폴백을 통한 자동 BuildContext 발견
 - **개발자 제어**: 사용자가 디버그 모드 초기화를 통해 자동 주입 활성화를 제어합니다
@@ -70,7 +77,7 @@
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^1.0.0
+  inappwebview_inspector: ^1.2.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -401,21 +408,24 @@ if (kDebugMode) {
 
 ## 📸 스크린샷
 
-### iOS 인스펙터 인터페이스
-<img src="screenshots/ios_inspector_demo.png" width="300" alt="iOS WebView Inspector Demo">
-
-*드래그 가능한 오버레이 인터페이스를 보여주는 iOS에서 실행 중인 인스펙터*
-
-### Android 인스펙터 인터페이스  
-<img src="screenshots/android_inspector_demo.png" width="300" alt="Android WebView Inspector Demo">
-
-*동일한 강력한 디버깅 기능을 제공하는 Android에서 실행 중인 인스펙터*
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/ios_console_dark.png" width="210" alt="Console 탭 (Dark)"><br><sub><b>Console (Dark)</b><br>JSON Tree · INFO/ERR 필터 · 플로팅 버튼</sub></td>
+    <td align="center"><img src="screenshots/ios_network_dark.png" width="210" alt="Network 탭"><br><sub><b>Network</b><br>Live / Stop / Auto-start · SLOW · cURL</sub></td>
+    <td align="center"><img src="screenshots/ios_storage_dark.png" width="210" alt="Storage & Cookies 탭"><br><sub><b>Storage &amp; Cookies</b><br>localStorage JSON · 네이티브 CookieManager</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/ios_info_dark.png" width="210" alt="Navigation & Page Info 탭"><br><sub><b>Navigation &amp; Page Info</b><br>URL 바 · Viewport / DOM / 로드 시간</sub></td>
+    <td align="center"><img src="screenshots/ios_console_light.png" width="210" alt="Light 테마"><br><sub><b>Light 테마</b><br>고대비 라이트 / 시스템 테마</sub></td>
+    <td></td>
+  </tr>
+</table>
 
 ### 표시된 주요 인터페이스 기능:
-- **🖱️ 드래그 가능한 오버레이**: 화면 어디든 인스펙터 이동 가능
-- **📱 반응형 디자인**: 다양한 화면 크기와 방향에 적응  
+- **🖱️ 드래그 가능한 오버레이 & 플로팅 버튼**: 헤더 전용 드래그로 내부 리스트 스크롤 간섭 제거
+- **🧰 4탭 DevTools 스위트**: Console, Network(`fetch`/`XHR`), Storage & Cookies(`HttpOnly`/`Secure`), Page Info
 - **🎯 WebView 선택기**: 여러 WebView 간 전환을 위한 드롭다운
-- **⌨️ 대화형 콘솔**: 히스토리 드롭다운이 있는 JavaScript 입력 필드
+- **🎨 Dark / Light / System 테마**: 즉시 테마 전환 및 8개 언어 지원
 - **📋 실시간 로그**: 타임스탬프가 있는 색상 구분 콘솔 출력
 - **🔄 크기 조절 가능한 인터페이스**: 컴팩트 및 최대화 모드 간 전환
 
@@ -567,14 +577,17 @@ dependency_overrides:
 - **Dart**: >= 3.6.0
 - **flutter_inappwebview**: >= 6.1.5
 
-> **Android Built-in Kotlin (AGP 9.0+) 안내**: `inappwebview_inspector` 자체는 순수 Dart 패키지로 Android Gradle 충돌이 없습니다. AGP 9.0+ / Built-in Kotlin 환경에서는 `flutter_inappwebview_android` 1.1.x의 구버전 `proguard-android.txt` 오류를 피하기 위해 `flutter_inappwebview: ^6.2.0-beta.3`(또는 최신 AGP 9 호환 버전) 사용을 권장합니다. 검증된 설정은 [example/android](example/android/)를 참고하세요.
+> **Android Built-in Kotlin (AGP 9.0+) 안내**: `inappwebview_inspector`는 Android에서 네이티브 빌드 없는 Dart 전용 등록(`native_build: false`)을 사용하므로 Android Gradle 충돌이 없습니다. AGP 9.0+ / Built-in Kotlin 환경에서는 `flutter_inappwebview_android` 1.1.x의 구버전 `proguard-android.txt` 오류를 피하기 위해 `flutter_inappwebview: ^6.2.0-beta.3`(또는 최신 AGP 9 호환 버전) 사용을 권장합니다. 검증된 설정은 [example/android](example/android/)를 참고하세요.
 
 ## 🌐 플랫폼 지원
 
 | 플랫폼 | 상태 | 참고 |
 |--------|------|------|
-| Android | ✅ 완전 지원 | 모든 기능 사용 가능 |
-| iOS | ✅ 완전 지원 | 모든 기능 사용 가능 |
+| Android | ✅ 완전 지원 | Dart 전용 등록(`native_build: false`), 네이티브 `CookieManager` 지원 |
+| iOS | ✅ 완전 지원 | 내장 Swift `UiKitView` 포인터 배리어 (CocoaPods + SwiftPM 지원) |
+| macOS | ✅ 지원 | `flutter_inappwebview` 지원 플랫폼과 동일 |
+| Windows | ✅ 지원 | `flutter_inappwebview` 지원 플랫폼과 동일 |
+| Web | ✅ 지원 | `dart:js_interop` 기반 내장 `HtmlElementView` 포인터 배리어 |
 
 ## 🤝 기여하기
 

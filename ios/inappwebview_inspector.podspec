@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'inappwebview_inspector'
-  s.version          = '1.1.2'
+  s.version          = '1.2.0'
   s.summary          = 'iOS pointer barrier platform view for inappwebview_inspector.'
   s.description      = <<-DESC
 Provides a transparent native UIView platform view on iOS so floating WebView

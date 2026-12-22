@@ -9,6 +9,8 @@ import '../utils/inappwebview_inspector_localizations.dart';
 abstract class InAppWebViewInspectorInterface {
   /// Register a WebView instance for inspection
   /// [id] - Unique identifier for this WebView (e.g., 'main', 'secondary', 'popup')
+  /// [enableNetworkMonitoring] - Optional per-WebView override for network
+  /// monitoring. When `null`, follows [isNetworkAutoStartEnabled].
   ///
   /// This automatically:
   /// - Enables the inspector if not already enabled
@@ -17,8 +19,9 @@ abstract class InAppWebViewInspectorInterface {
   void registerWebView(
     String id,
     InAppWebViewController controller,
-    String url,
-  );
+    String url, {
+    bool? enableNetworkMonitoring,
+  });
 
   /// Unregister a WebView instance
   void unregisterWebView(String id);

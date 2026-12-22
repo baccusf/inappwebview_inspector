@@ -13,7 +13,14 @@ A powerful WebView inspector and debugging tool for `flutter_inappwebview`. Prov
 
 ## ✨ Features
 
-### 🚀 **Zero Setup Auto UI Injection** *(New!)*
+### 🧰 **4-Tab Modern WebView DevTools Suite** *(v1.0.0 – v1.2.0)*
+- **Console Tab**: Real-time log monitoring (`All`, `LOG`, `WARN`, `ERR`, `DBG`, `INFO`, `★ Saved`), keyword search, bookmarks, collapsible JSON Tree viewer with cached parsing & lazy `>10KB` `Parse JSON`, and batch log ingestion (`addCustomConsoleLogs`).
+- **Network Tab (`fetch` / `XHR`)**: Opt-in & 0ms start-time capture (`InAppWebViewInspector.createNetworkUserScript()`), per-WebView `enableNetworkMonitoring`, one-tap Stop/Resume, runtime Auto-start toggle, `ERR`/`SLOW` filters, JSON payload tree, and POSIX **Copy cURL**.
+- **Storage & Cookies Tab**: `localStorage`, `sessionStorage`, and Cookies CRUD combining native `CookieManager` (**`HttpOnly` & `Secure` badges** + native deletion) with `document.cookie`.
+- **Navigation & Page Info Tab**: Back/Forward/Reload, editable URL bar, and copyable diagnostics (`Title`, `URL`, `Ready State`, `Viewport`, `DOM Nodes`, `Load Time`, `User Agent`).
+- **Triggers, Themes & BottomSheet**: 5-tap gesture trigger, draggable floating button, `InAppWebViewInspector.showBottomSheet(context)`, Dark / Light / System (`InAppWebViewInspectorTheme.of(context)`) themes, and 8 languages + `fromPlatformLocale()`.
+
+### 🚀 **Zero Setup Auto UI Injection**
 - **No Manual Widget Placement**: Inspector UI automatically injects as overlay when `show()` is called
 - **Smart Context Discovery**: Automatic BuildContext discovery via WidgetsBinding and NavigatorKey fallback  
 - **Developer-Controlled**: User controls when auto-injection is enabled via debug mode initialization
@@ -70,7 +77,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  inappwebview_inspector: ^1.0.0
+  inappwebview_inspector: ^1.2.0
   flutter_inappwebview: ^6.1.5
 ```
 
@@ -555,21 +562,24 @@ The inspector comes with 15+ ready-to-use JavaScript snippets:
 
 ## 📸 Screenshots
 
-### iOS Inspector Interface
-<img src="screenshots/ios_inspector_demo.png" width="300" alt="iOS WebView Inspector Demo">
-
-*The inspector running on iOS showing the draggable overlay interface*
-
-### Android Inspector Interface  
-<img src="screenshots/android_inspector_demo.png" width="300" alt="Android WebView Inspector Demo">
-
-*The inspector running on Android with the same powerful debugging features*
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/ios_console_dark.png" width="210" alt="Console Tab (Dark)"><br><sub><b>Console (Dark)</b><br>JSON Tree · INFO/ERR Filters · Floating Button</sub></td>
+    <td align="center"><img src="screenshots/ios_network_dark.png" width="210" alt="Network Tab"><br><sub><b>Network</b><br>Live / Stop / Auto-start · SLOW · cURL</sub></td>
+    <td align="center"><img src="screenshots/ios_storage_dark.png" width="210" alt="Storage & Cookies Tab"><br><sub><b>Storage &amp; Cookies</b><br>localStorage JSON · Native CookieManager</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/ios_info_dark.png" width="210" alt="Navigation & Page Info Tab"><br><sub><b>Navigation &amp; Page Info</b><br>URL Bar · Viewport / DOM / Load Time</sub></td>
+    <td align="center"><img src="screenshots/ios_console_light.png" width="210" alt="Light Theme"><br><sub><b>Light Theme</b><br>High-contrast Light / System Theme</sub></td>
+    <td></td>
+  </tr>
+</table>
 
 ### Key Interface Features Shown:
-- **🖱️ Draggable Overlay**: Move the inspector anywhere on screen
-- **📱 Responsive Design**: Adapts to different screen sizes and orientations  
+- **🖱️ Draggable Overlay & Floating Button**: Header-only drag eliminates scroll contention with internal lists
+- **🧰 4-Tab DevTools Suite**: Console, Network (`fetch`/`XHR`), Storage & Cookies (`HttpOnly`/`Secure`), and Page Info
 - **🎯 WebView Selector**: Dropdown to switch between multiple WebViews
-- **⌨️ Interactive Console**: JavaScript input field with history dropdown
+- **🎨 Dark / Light / System Themes**: Instant theme switching and 8-language localization
 - **📋 Real-time Logs**: Color-coded console output with timestamps
 - **🔄 Resizable Interface**: Toggle between compact and maximized modes
 
@@ -760,14 +770,17 @@ cd example && flutter run
 - **Dart**: >= 3.6.0
 - **flutter_inappwebview**: >= 6.1.5
 
-> **Android Built-in Kotlin (AGP 9.0+) Note**: `inappwebview_inspector` is a pure Dart package with no Android Gradle plugin conflicts. For apps targeting AGP 9.0+ / Built-in Kotlin, use `flutter_inappwebview: ^6.2.0-beta.3` (or the latest AGP 9-compatible release) to avoid legacy `proguard-android.txt` errors in `flutter_inappwebview_android` 1.1.x. See [example/android](example/android/) for a verified AGP 9.0.1 / Built-in Kotlin setup.
+> **Android Built-in Kotlin (AGP 9.0+) Note**: `inappwebview_inspector` uses a Dart-only plugin registrant on Android (`native_build: false`) with zero Android Gradle plugin conflicts. For apps targeting AGP 9.0+ / Built-in Kotlin, use `flutter_inappwebview: ^6.2.0-beta.3` (or the latest AGP 9-compatible release) to avoid legacy `proguard-android.txt` errors in `flutter_inappwebview_android` 1.1.x. See [example/android](example/android/) for a verified AGP 9.0.1 / Built-in Kotlin setup.
 
 ## 🌐 Platform Support
 
 | Platform | Status | Notes |
 |----------|---------|--------|
-| Android | ✅ Full Support | All features available |
-| iOS | ✅ Full Support | All features available |
+| Android | ✅ Full Support | Dart-only registrant (`native_build: false`), native `CookieManager` support |
+| iOS | ✅ Full Support | Built-in Swift `UiKitView` pointer barrier (CocoaPods + SwiftPM ready) |
+| macOS | ✅ Supported | Matches `flutter_inappwebview` platform support |
+| Windows | ✅ Supported | Matches `flutter_inappwebview` platform support |
+| Web | ✅ Supported | Built-in `HtmlElementView` pointer barrier via `dart:js_interop` |
 
 ## 🤝 Contributing
 

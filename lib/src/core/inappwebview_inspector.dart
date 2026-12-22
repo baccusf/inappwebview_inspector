@@ -3,8 +3,10 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'inappwebview_inspector_interface.dart';
 import 'inappwebview_inspector_factory.dart';
 import 'inappwebview_inspector_network_log.dart';
+import '../services/inappwebview_inspector_network_service.dart';
 import '../utils/inappwebview_inspector_localizations.dart';
 import '../ui/inappwebview_inspector_overlay_manager.dart';
+import '../ui/inappwebview_inspector_panel.dart';
 import '../ui/inappwebview_inspector_pointer_barrier.dart';
 import '../ui/inappwebview_inspector_theme.dart';
 
@@ -183,17 +185,26 @@ class InAppWebViewInspector {
 
   // Convenience methods that delegate to the instance (safe no-op when uninitialized)
 
-  /// Register a WebView for inspection
+  /// Register a WebView for inspection.
+  ///
+  /// Pass [enableNetworkMonitoring] to override the global auto-start setting
+  /// for this specific WebView.
   static void registerWebView(
     String id,
     InAppWebViewController controller,
-    String url,
-  ) {
+    String url, {
+    bool? enableNetworkMonitoring,
+  }) {
     if (!isInitialized) {
       return;
     }
     _controllerIds[controller] = id;
-    instance.registerWebView(id, controller, url);
+    instance.registerWebView(
+      id,
+      controller,
+      url,
+      enableNetworkMonitoring: enableNetworkMonitoring,
+    );
   }
 
   /// Unregister a WebView by ID
@@ -405,6 +416,40 @@ class InAppWebViewInspector {
       return;
     }
     instance.setNetworkAutoStart(enabled);
+  }
+
+  /// Creates an `AT_DOCUMENT_START` [UserScript] for passing to
+  /// `InAppWebView(initialUserScripts: UnmodifiableListView([...]))` to capture
+  /// initial page-load `fetch`/`XHR` requests from 0ms.
+  static UserScript createNetworkUserScript({
+    int maxBodyLength =
+        InAppWebViewInspectorNetworkService.defaultMaxBodyLength,
+  }) {
+    return InAppWebViewInspectorNetworkService.createInitialUserScript(
+      maxBodyLength: maxBodyLength,
+    );
+  }
+
+  /// Presents an embeddable [InAppWebViewInspectorPanel] inside a modal bottom
+  /// sheet with a drag handle and theme-matched surface.
+  static Future<void> showBottomSheet(
+    BuildContext context, {
+    InAppWebViewInspectorInterface? inspector,
+    InAppWebViewInspectorConfig? config,
+    InAppWebViewInspectorTheme? theme,
+    InAppWebViewInspectorTab initialTab = InAppWebViewInspectorTab.console,
+    double heightFactor = 0.65,
+    bool showDragHandle = true,
+  }) {
+    return InAppWebViewInspectorPanel.showBottomSheet(
+      context,
+      inspector: inspector,
+      config: config,
+      theme: theme,
+      initialTab: initialTab,
+      heightFactor: heightFactor,
+      showDragHandle: showDragHandle,
+    );
   }
 
   /// Clear all captured network request logs.

@@ -25,9 +25,25 @@ class InAppWebViewInspectorStorageEntry {
   final String key;
   final String value;
 
+  /// Cookie domain metadata (populated when available from native [CookieManager]).
+  final String? domain;
+
+  /// Cookie path metadata (populated when available from native [CookieManager]).
+  final String? path;
+
+  /// Whether this cookie is marked `HttpOnly` (visible via native [CookieManager]).
+  final bool isHttpOnly;
+
+  /// Whether this cookie is marked `Secure`.
+  final bool isSecure;
+
   const InAppWebViewInspectorStorageEntry({
     required this.key,
     required this.value,
+    this.domain,
+    this.path,
+    this.isHttpOnly = false,
+    this.isSecure = false,
   });
 
   @override
@@ -37,11 +53,16 @@ class InAppWebViewInspectorStorageEntry {
     }
     return other is InAppWebViewInspectorStorageEntry &&
         other.key == key &&
-        other.value == value;
+        other.value == value &&
+        other.domain == domain &&
+        other.path == path &&
+        other.isHttpOnly == isHttpOnly &&
+        other.isSecure == isSecure;
   }
 
   @override
-  int get hashCode => Object.hash(key, value);
+  int get hashCode =>
+      Object.hash(key, value, domain, path, isHttpOnly, isSecure);
 }
 
 /// Result wrapper returned when reading storage entries from a WebView.
@@ -57,8 +78,9 @@ class InAppWebViewInspectorStorageResult {
   bool get hasError => error != null;
 }
 
-/// Reads and mutates `localStorage`, `sessionStorage`, and `document.cookie`
-/// inside an [InAppWebViewController] via safe JSON-encoded JavaScript evaluation.
+/// Reads and mutates `localStorage`, `sessionStorage`, and Cookies (combining
+/// native [CookieManager] for `HttpOnly` / `Secure` support with
+/// `document.cookie`) inside an [InAppWebViewController].
 class InAppWebViewInspectorStorageService {
   const InAppWebViewInspectorStorageService._();
 
@@ -69,14 +91,82 @@ class InAppWebViewInspectorStorageService {
   }
 
   /// Fetches all entries for the given [type] from [controller].
+  ///
+  /// For [InAppWebViewInspectorStorageType.cookies], merges native
+  /// [CookieManager] cookies (including `HttpOnly` and `Secure` attributes)
+  /// with `document.cookie` so both native and JS-scoped cookies are visible.
   static Future<InAppWebViewInspectorStorageResult> fetchEntries(
     InAppWebViewController controller,
-    InAppWebViewInspectorStorageType type,
-  ) async {
-    final script = type == InAppWebViewInspectorStorageType.cookies
-        ? _fetchCookiesScript
-        : _buildFetchWebStorageScript(_webStorageObjectName(type));
+    InAppWebViewInspectorStorageType type, {
+    String? url,
+    CookieManager? cookieManager,
+  }) async {
+    if (type == InAppWebViewInspectorStorageType.cookies) {
+      return _fetchCookies(
+        controller,
+        url: url,
+        cookieManager: cookieManager,
+      );
+    }
 
+    final script = _buildFetchWebStorageScript(_webStorageObjectName(type));
+    return _fetchViaScript(controller, script);
+  }
+
+  static Future<InAppWebViewInspectorStorageResult> _fetchCookies(
+    InAppWebViewController controller, {
+    String? url,
+    CookieManager? cookieManager,
+  }) async {
+    final mergedByKey = <String, InAppWebViewInspectorStorageEntry>{};
+    var nativeSucceeded = false;
+
+    final effectiveUrl = await _resolveWebUri(controller, url);
+    if (effectiveUrl != null) {
+      try {
+        final manager = cookieManager ?? CookieManager.instance();
+        final nativeCookies = await manager.getCookies(
+          url: effectiveUrl,
+          webViewController: controller,
+        );
+        nativeSucceeded = true;
+        for (final cookie in nativeCookies) {
+          if (cookie.name.isEmpty) {
+            continue;
+          }
+          mergedByKey[cookie.name] = InAppWebViewInspectorStorageEntry(
+            key: cookie.name,
+            value: cookie.value?.toString() ?? '',
+            domain: cookie.domain,
+            path: cookie.path,
+            isHttpOnly: cookie.isHttpOnly ?? false,
+            isSecure: cookie.isSecure ?? false,
+          );
+        }
+      } catch (_) {
+        // Fallback cleanly to document.cookie when CookieManager is unavailable
+        // (for example in unit tests or unsupported platform mocks).
+      }
+    }
+
+    final jsResult = await _fetchViaScript(controller, _fetchCookiesScript);
+    if (!jsResult.hasError) {
+      for (final entry in jsResult.entries) {
+        mergedByKey.putIfAbsent(entry.key, () => entry);
+      }
+    } else if (!nativeSucceeded) {
+      return jsResult;
+    }
+
+    final sorted = mergedByKey.values.toList()
+      ..sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
+    return InAppWebViewInspectorStorageResult(entries: sorted);
+  }
+
+  static Future<InAppWebViewInspectorStorageResult> _fetchViaScript(
+    InAppWebViewController controller,
+    String script,
+  ) async {
     try {
       final rawResult = await controller.evaluateJavascript(source: script);
       final decoded = _decodePayload(rawResult);
@@ -120,14 +210,32 @@ class InAppWebViewInspectorStorageService {
     InAppWebViewController controller,
     InAppWebViewInspectorStorageType type,
     String key,
-    String value,
-  ) async {
+    String value, {
+    String? url,
+    CookieManager? cookieManager,
+  }) async {
     final encodedKey = jsonEncode(key);
     final encodedValue = jsonEncode(value);
 
-    final String script;
     if (type == InAppWebViewInspectorStorageType.cookies) {
-      script = '''
+      var nativeSetSucceeded = false;
+      final effectiveUrl = await _resolveWebUri(controller, url);
+      if (effectiveUrl != null) {
+        try {
+          final manager = cookieManager ?? CookieManager.instance();
+          nativeSetSucceeded = await manager.setCookie(
+            url: effectiveUrl,
+            name: key,
+            value: value,
+            path: '/',
+            webViewController: controller,
+          );
+        } catch (_) {
+          // Fallback to document.cookie below.
+        }
+      }
+
+      final script = '''
 (function() {
   try {
     var k = $encodedKey;
@@ -139,9 +247,15 @@ class InAppWebViewInspectorStorageService {
   }
 })()
 ''';
-    } else {
-      final target = _webStorageObjectName(type);
-      script = '''
+      final jsError = await _evaluateMutation(controller, script);
+      if (jsError != null && nativeSetSucceeded) {
+        return null;
+      }
+      return jsError;
+    }
+
+    final target = _webStorageObjectName(type);
+    final script = '''
 (function() {
   try {
     window.$target.setItem($encodedKey, $encodedValue);
@@ -151,7 +265,6 @@ class InAppWebViewInspectorStorageService {
   }
 })()
 ''';
-    }
 
     return _evaluateMutation(controller, script);
   }
@@ -161,13 +274,33 @@ class InAppWebViewInspectorStorageService {
   static Future<String?> removeEntry(
     InAppWebViewController controller,
     InAppWebViewInspectorStorageType type,
-    String key,
-  ) async {
+    String key, {
+    String? url,
+    String? domain,
+    String? path,
+    CookieManager? cookieManager,
+  }) async {
     final encodedKey = jsonEncode(key);
 
-    final String script;
     if (type == InAppWebViewInspectorStorageType.cookies) {
-      script = '''
+      var nativeDeleteSucceeded = false;
+      final effectiveUrl = await _resolveWebUri(controller, url);
+      if (effectiveUrl != null) {
+        try {
+          final manager = cookieManager ?? CookieManager.instance();
+          nativeDeleteSucceeded = await manager.deleteCookie(
+            url: effectiveUrl,
+            name: key,
+            domain: domain,
+            path: (path != null && path.isNotEmpty) ? path : '/',
+            webViewController: controller,
+          );
+        } catch (_) {
+          // Fallback to document.cookie below.
+        }
+      }
+
+      final script = '''
 (function() {
   try {
     var k = encodeURIComponent($encodedKey);
@@ -179,9 +312,15 @@ class InAppWebViewInspectorStorageService {
   }
 })()
 ''';
-    } else {
-      final target = _webStorageObjectName(type);
-      script = '''
+      final jsError = await _evaluateMutation(controller, script);
+      if (jsError != null && nativeDeleteSucceeded) {
+        return null;
+      }
+      return jsError;
+    }
+
+    final target = _webStorageObjectName(type);
+    final script = '''
 (function() {
   try {
     window.$target.removeItem($encodedKey);
@@ -191,7 +330,6 @@ class InAppWebViewInspectorStorageService {
   }
 })()
 ''';
-    }
 
     return _evaluateMutation(controller, script);
   }
@@ -200,11 +338,26 @@ class InAppWebViewInspectorStorageService {
   /// Returns `null` on success, or an error message on failure.
   static Future<String?> clearAll(
     InAppWebViewController controller,
-    InAppWebViewInspectorStorageType type,
-  ) async {
-    final String script;
+    InAppWebViewInspectorStorageType type, {
+    String? url,
+    CookieManager? cookieManager,
+  }) async {
     if (type == InAppWebViewInspectorStorageType.cookies) {
-      script = '''
+      var nativeClearSucceeded = false;
+      final effectiveUrl = await _resolveWebUri(controller, url);
+      if (effectiveUrl != null) {
+        try {
+          final manager = cookieManager ?? CookieManager.instance();
+          nativeClearSucceeded = await manager.deleteCookies(
+            url: effectiveUrl,
+            webViewController: controller,
+          );
+        } catch (_) {
+          // Fallback to document.cookie below.
+        }
+      }
+
+      final script = '''
 (function() {
   try {
     var raw = document.cookie || '';
@@ -225,9 +378,15 @@ class InAppWebViewInspectorStorageService {
   }
 })()
 ''';
-    } else {
-      final target = _webStorageObjectName(type);
-      script = '''
+      final jsError = await _evaluateMutation(controller, script);
+      if (jsError != null && nativeClearSucceeded) {
+        return null;
+      }
+      return jsError;
+    }
+
+    final target = _webStorageObjectName(type);
+    final script = '''
 (function() {
   try {
     window.$target.clear();
@@ -237,9 +396,30 @@ class InAppWebViewInspectorStorageService {
   }
 })()
 ''';
-    }
 
     return _evaluateMutation(controller, script);
+  }
+
+  static Future<WebUri?> _resolveWebUri(
+    InAppWebViewController controller,
+    String? url,
+  ) async {
+    final trimmed = url?.trim() ?? '';
+    if (trimmed.isNotEmpty) {
+      final parsed = WebUri(trimmed);
+      if (parsed.scheme.isNotEmpty) {
+        return parsed;
+      }
+    }
+    try {
+      final current = await controller.getUrl();
+      if (current != null && current.toString().isNotEmpty) {
+        return current;
+      }
+    } catch (_) {
+      // Ignore mock controllers without getUrl implementation
+    }
+    return null;
   }
 
   static Future<String?> _evaluateMutation(

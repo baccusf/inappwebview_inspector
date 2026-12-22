@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-22
+
+### ✨ New Features & Parity with `wkwebview_inspector` v1.0.0
+
+- **Native `CookieManager` Support (`HttpOnly` & `Secure` Cookies)**:
+  - Upgraded `InAppWebViewInspectorStorageService` to combine `flutter_inappwebview`'s native `CookieManager` (`getCookies`, `setCookie`, `deleteCookie`, `deleteCookies`) with `document.cookie` fallback so `HttpOnly` and `Secure` cookies are visible and deletable on Android and iOS.
+  - Extended `InAppWebViewInspectorStorageEntry` with optional `domain`, `path`, `isHttpOnly`, and `isSecure` metadata (100% backward-compatible).
+  - Rendered `HttpOnly` and `Secure` badges in `InAppWebViewInspectorStorageTab` and added badge/domain search matching.
+- **0ms Pre-Creation Network Capture & Per-WebView Network Option**:
+  - Added `InAppWebViewInspectorNetworkService.createInitialUserScript()` and `InAppWebViewInspector.createNetworkUserScript()` for passing to `InAppWebView(initialUserScripts: ...)` to buffer initial page-load `fetch`/`XHR` requests from 0ms.
+  - Added optional `enableNetworkMonitoring` parameter on `registerWebView(...)` and `controller.registerInspector(...)` to override global auto-start per WebView.
+- **System Theme, Platform Locale, BottomSheet Helper & Console `INFO` Chip**:
+  - Added `InAppWebViewInspectorTheme.fromBrightness(Brightness)` and `InAppWebViewInspectorTheme.of(BuildContext)`.
+  - Added `InAppWebViewInspectorLocalizations.fromLocale(Locale)`, `fromPlatformLocale()`, `fromContext(BuildContext)`, and `supportedPresets`.
+  - Added `InAppWebViewInspectorPanel.showBottomSheet(context, ...)` and `InAppWebViewInspector.showBottomSheet(context, ...)` one-line modal sheet helpers.
+  - Added an `INFO` (`ConsoleMessageLevel.TIP`) level filter chip to `InAppWebViewInspectorConsoleOutput`.
+
+### 🐛 Example App Fixes & DevTools Demo Enhancements
+
+- Guarded all `example/lib/main.dart` demo actions with `InAppWebViewInspector.isInitialized` checks to prevent `StateError` crashes in Profile/Release builds.
+- Fixed theme/language switching in `example/lib/main.dart` to preserve per-WebView live network monitoring and re-mount the floating trigger button cleanly.
+- Added `<uses-permission android:name="android.permission.INTERNET"/>` to `example/android/app/src/main/AndroidManifest.xml` for Android Release builds.
+- Upgraded the demo app with Multi-WebView switching (`2nd WebView`), Dark/Light/System theme cycle, 8-language runtime selector, real `fetch`/`XHR` trigger, `>10KB` lazy JSON sample, 500-log batch stress test, and localized `example/README*.md` guides.
+- Added unit and widget tests in `test/v1_2_0_features_test.dart`.
+
+---
+
 ## [1.1.2] - 2026-12-21
 
 ### 🐛 Bug Fixes

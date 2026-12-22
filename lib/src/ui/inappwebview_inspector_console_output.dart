@@ -408,6 +408,14 @@ class _InAppWebViewInspectorConsoleOutputState
           ),
           const SizedBox(width: 4),
           _buildChip(
+            label: 'INFO',
+            isActive: _selectedLevel == ConsoleMessageLevel.TIP,
+            activeColor: theme.infoColor,
+            theme: theme,
+            onTap: () => _toggleLevel(ConsoleMessageLevel.TIP),
+          ),
+          const SizedBox(width: 4),
+          _buildChip(
             label: bookmarkCount > 0
                 ? '★ ${widget.localizations.filterBookmarks} ($bookmarkCount)'
                 : '★ ${widget.localizations.filterBookmarks}',

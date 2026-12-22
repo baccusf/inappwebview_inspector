@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'inappwebview_inspector_constants.dart';
 
 /// Localization support for WebView Inspector
@@ -878,6 +879,47 @@ class InAppWebViewInspectorLocalizations {
         'Iniciar monitoramento automaticamente em novas WebViews e navegações',
     parseLargeJsonLabel: 'Analisar JSON',
   );
+
+  /// Supported language codes mapped to their built-in localization presets.
+  static const Map<String, InAppWebViewInspectorLocalizations>
+      supportedPresets = <String, InAppWebViewInspectorLocalizations>{
+    'en': english,
+    'ko': korean,
+    'ja': japanese,
+    'es': spanish,
+    'fr': french,
+    'de': german,
+    'zh': chineseSimplified,
+    'pt': portuguese,
+  };
+
+  /// Get localization by [Locale].
+  static InAppWebViewInspectorLocalizations fromLocale(Locale locale) {
+    return getByLanguageCode(locale.toLanguageTag());
+  }
+
+  /// Resolves localization automatically from the current platform locale.
+  ///
+  /// Falls back to [english] if the platform binding is not yet initialized or
+  /// the locale language is unsupported.
+  static InAppWebViewInspectorLocalizations fromPlatformLocale() {
+    try {
+      final locale = WidgetsBinding.instance.platformDispatcher.locale;
+      return fromLocale(locale);
+    } catch (_) {
+      return english;
+    }
+  }
+
+  /// Resolves localization from the ambient [Localizations] locale of [context],
+  /// falling back to [fromPlatformLocale].
+  static InAppWebViewInspectorLocalizations fromContext(BuildContext context) {
+    final locale = Localizations.maybeLocaleOf(context);
+    if (locale != null) {
+      return fromLocale(locale);
+    }
+    return fromPlatformLocale();
+  }
 
   /// Get localization by language code or BCP-47 locale tag (e.g., `ko`, `ko_KR`, `ko-KR`, `zh-Hans-CN`).
   static InAppWebViewInspectorLocalizations getByLanguageCode(

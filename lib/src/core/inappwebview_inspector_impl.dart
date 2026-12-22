@@ -87,8 +87,9 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
   void registerWebView(
     String id,
     InAppWebViewController controller,
-    String url,
-  ) {
+    String url, {
+    bool? enableNetworkMonitoring,
+  }) {
     _webViews[id] = InAppWebViewInspectorInstance(
       id: id,
       controller: controller,
@@ -116,9 +117,15 @@ class InAppWebViewInspectorImpl implements InAppWebViewInspectorInterface {
       debugPrint('InAppWebViewInspector: Registered WebView $id');
     }
 
-    _networkPausedWebViews.remove(id);
-    if (_isNetworkAutoStartEnabled) {
+    final shouldEnableNetwork =
+        enableNetworkMonitoring ?? _isNetworkAutoStartEnabled;
+    if (shouldEnableNetwork) {
+      _networkPausedWebViews.remove(id);
       unawaited(enableNetworkMonitoringForWebView(id));
+    } else if (enableNetworkMonitoring == false) {
+      _networkPausedWebViews.add(id);
+    } else {
+      _networkPausedWebViews.remove(id);
     }
   }
 

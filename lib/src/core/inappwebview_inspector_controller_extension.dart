@@ -9,12 +9,22 @@ extension InAppWebViewControllerInspectorExtension on InAppWebViewController {
   /// the ID.
   ///
   /// If [id] is omitted or empty, a unique identifier (`webview_1`, `webview_2`,
-  /// ...) is generated automatically. Returns the resolved WebView ID.
-  String registerInspector({String? id, String url = ''}) {
+  /// ...) is generated automatically. Pass [enableNetworkMonitoring] to
+  /// override global auto-start for this WebView. Returns the resolved WebView ID.
+  String registerInspector({
+    String? id,
+    String url = '',
+    bool? enableNetworkMonitoring,
+  }) {
     final resolvedId = (id != null && id.isNotEmpty)
         ? id
         : InAppWebViewInspector.nextAutoWebViewId();
-    InAppWebViewInspector.registerWebView(resolvedId, this, url);
+    InAppWebViewInspector.registerWebView(
+      resolvedId,
+      this,
+      url,
+      enableNetworkMonitoring: enableNetworkMonitoring,
+    );
     return resolvedId;
   }
 

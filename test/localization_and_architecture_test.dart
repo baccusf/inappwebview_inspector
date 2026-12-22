@@ -155,8 +155,9 @@ class _CustomInspector implements InAppWebViewInspectorInterface {
   void registerWebView(
     String id,
     InAppWebViewController controller,
-    String url,
-  ) {}
+    String url, {
+    bool? enableNetworkMonitoring,
+  }) {}
 
   @override
   void unregisterWebView(String id) {}

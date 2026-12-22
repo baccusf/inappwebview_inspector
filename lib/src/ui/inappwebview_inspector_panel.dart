@@ -67,6 +67,64 @@ class InAppWebViewInspectorPanel extends StatefulWidget {
     this.showSurfaceBackground = true,
   });
 
+  /// Presents an embeddable [InAppWebViewInspectorPanel] inside a rounded modal
+  /// bottom sheet with an optional drag handle and theme-matched surface.
+  static Future<void> showBottomSheet(
+    BuildContext context, {
+    InAppWebViewInspectorInterface? inspector,
+    InAppWebViewInspectorConfig? config,
+    InAppWebViewInspectorTheme? theme,
+    InAppWebViewInspectorTab initialTab = InAppWebViewInspectorTab.console,
+    double heightFactor = 0.65,
+    bool showDragHandle = true,
+  }) {
+    final effectiveTheme = theme ??
+        config?.theme ??
+        inspector?.config.theme ??
+        (InAppWebViewInspectorService.isRegistered
+            ? InAppWebViewInspectorService.inspector.config.theme
+            : InAppWebViewInspectorTheme.of(context));
+
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: effectiveTheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        final clampedFactor = heightFactor.clamp(0.25, 0.95);
+        return SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * clampedFactor,
+          child: Column(
+            children: [
+              if (showDragHandle) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: effectiveTheme.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
+              Expanded(
+                child: InAppWebViewInspectorPanel(
+                  inspector: inspector,
+                  config: config,
+                  theme: effectiveTheme,
+                  initialTab: initialTab,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   State<InAppWebViewInspectorPanel> createState() =>
       InAppWebViewInspectorPanelState();
